@@ -1,6 +1,45 @@
-# Welcome to your Expo app 👋
+# Mental Health App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A comprehensive mental health companion app built with React Native and Expo. This app helps users track their mood, journal their thoughts, practice breathing exercises, and access mental health resources.
+
+## Features
+
+### 🏠 Home - Mood Tracker
+- Track your daily mood with visual emoji selectors
+- View mood history over time
+- Get personalized daily tips for mental wellness
+- Simple, intuitive interface for daily check-ins
+
+### 📝 Journal
+- Write and save personal journal entries
+- Associate moods with journal entries
+- Edit and delete entries as needed
+- Secure local storage of all entries
+
+### 🧘 Breathing Exercises
+- Guided breathing exercises with animations
+- Multiple breathing techniques:
+  - 4-7-8 Breathing for relaxation
+  - Box Breathing for focus
+  - Deep Breathing for stress relief
+- Visual circle animations that guide your breathing
+- Customizable cycle counts and durations
+
+### 🆘 Resources
+- Emergency mental health hotlines (24/7 access)
+- Curated list of mental health resources
+- Self-care tips and best practices
+- Direct calling and web links to support services
+
+## Tech Stack
+
+- **React Native** - Cross-platform mobile development
+- **Expo** - Development platform and tooling
+- **TypeScript** - Type-safe code
+- **Expo Router** - File-based navigation
+- **AsyncStorage** - Local data persistence
+- **date-fns** - Date formatting and manipulation
+- **React Native Reanimated** - Smooth animations
 
 ## Get started
 
@@ -16,35 +55,64 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+In the output, you'll find options to open the app in:
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)
 - [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- [Expo Go](https://expo.dev/go)
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Project Structure
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+mental-health-app/
+├── app/
+│   ├── (tabs)/
+│   │   ├── index.tsx          # Home screen with mood tracker
+│   │   ├── journal.tsx        # Journal entries screen
+│   │   ├── breathing.tsx      # Breathing exercises screen
+│   │   ├── resources.tsx      # Mental health resources
+│   │   └── _layout.tsx        # Tab navigation layout
+│   └── _layout.tsx            # Root layout
+├── components/                # Reusable UI components
+├── constants/
+│   ├── theme.ts              # Theme configuration
+│   └── data.ts               # Static data (exercises, resources)
+├── types/
+│   └── index.ts              # TypeScript interfaces
+├── utils/
+│   └── storage.ts            # AsyncStorage service
+└── hooks/                    # Custom React hooks
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Data Privacy
 
-## Learn more
+All data is stored locally on your device using AsyncStorage. No data is sent to external servers, ensuring your privacy and security.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Important Note
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+This app is not a substitute for professional medical advice, diagnosis, or treatment. If you're experiencing a mental health crisis, please contact emergency services or a mental health professional immediately.
 
-## Join the community
+### Emergency Contacts
 
-Join our community of developers creating universal apps.
+- **National Suicide Prevention Lifeline**: 988
+- **Crisis Text Line**: Text HOME to 741741
+- **Emergency Services**: 911
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Development Scripts
+
+- `npm start` - Start the development server
+- `npm run android` - Run on Android
+- `npm run ios` - Run on iOS
+- `npm run web` - Run on web
+- `npm run lint` - Run ESLint
+
+## Learn More
+
+- [Expo documentation](https://docs.expo.dev/)
+- [React Native documentation](https://reactnative.dev/)
+- [Expo Router documentation](https://docs.expo.dev/router/introduction/)
+
+## License
+
+This project is private and for personal use.
