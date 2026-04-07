@@ -6,6 +6,8 @@ export interface MoodEntry {
   mood: MoodLevel;
   note?: string;
   timestamp: number;
+  triggers?: string[];
+  activities?: string[];
 }
 
 export interface JournalEntry {
@@ -16,6 +18,8 @@ export interface JournalEntry {
   timestamp: number;
   mood?: MoodLevel;
   tags?: string[];
+  isGratitude?: boolean;
+  isFavorite?: boolean;
 }
 
 export interface BreathingExercise {
@@ -27,6 +31,7 @@ export interface BreathingExercise {
   hold: number;
   exhale: number;
   cycles: number;
+  category?: 'anxiety' | 'stress' | 'sleep' | 'focus';
 }
 
 export interface Resource {
@@ -43,4 +48,27 @@ export interface EmergencyContact {
   name: string;
   phone: string;
   available247: boolean;
+}
+
+export interface Affirmation {
+  id: string;
+  text: string;
+  category: string;
+}
+
+export interface AnxietyTechnique {
+  id: string;
+  name: string;
+  description: string;
+  steps: string[];
+  duration: number;
+  icon: string;
+}
+
+export interface MoodStats {
+  averageMood: number;
+  totalEntries: number;
+  streak: number;
+  moodDistribution: Record<MoodLevel, number>;
+  commonTriggers: string[];
 }

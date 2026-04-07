@@ -1,4 +1,4 @@
-import type { BreathingExercise, Resource, EmergencyContact } from '../types';
+import type { BreathingExercise, Resource, EmergencyContact, Affirmation, AnxietyTechnique } from '../types';
 
 export const BREATHING_EXERCISES: BreathingExercise[] = [
   {
@@ -10,6 +10,7 @@ export const BREATHING_EXERCISES: BreathingExercise[] = [
     hold: 7,
     exhale: 8,
     cycles: 4,
+    category: 'anxiety',
   },
   {
     id: '2',
@@ -20,6 +21,7 @@ export const BREATHING_EXERCISES: BreathingExercise[] = [
     hold: 4,
     exhale: 4,
     cycles: 8,
+    category: 'stress',
   },
   {
     id: '3',
@@ -30,6 +32,29 @@ export const BREATHING_EXERCISES: BreathingExercise[] = [
     hold: 2,
     exhale: 5,
     cycles: 6,
+    category: 'stress',
+  },
+  {
+    id: '4',
+    name: 'Calm Breathing',
+    description: 'Gentle breathing for bedtime relaxation',
+    duration: 300,
+    inhale: 4,
+    hold: 2,
+    exhale: 6,
+    cycles: 10,
+    category: 'sleep',
+  },
+  {
+    id: '5',
+    name: 'Energizing Breath',
+    description: 'Quick breathing to boost focus and energy',
+    duration: 120,
+    inhale: 3,
+    hold: 3,
+    exhale: 3,
+    cycles: 8,
+    category: 'focus',
   },
 ];
 
@@ -90,4 +115,134 @@ export const EMERGENCY_CONTACTS: EmergencyContact[] = [
     phone: '911',
     available247: true,
   },
+];
+
+export const AFFIRMATIONS: Affirmation[] = [
+  { id: '1', text: 'I am worthy of love and respect', category: 'self-love' },
+  { id: '2', text: 'I choose peace over worry', category: 'anxiety' },
+  { id: '3', text: 'I am capable of handling whatever comes my way', category: 'strength' },
+  { id: '4', text: 'My feelings are valid and I honor them', category: 'self-love' },
+  { id: '5', text: 'I release tension and embrace calm', category: 'stress' },
+  { id: '6', text: 'I am growing and learning every day', category: 'growth' },
+  { id: '7', text: 'I deserve happiness and joy', category: 'self-love' },
+  { id: '8', text: 'I trust in my ability to overcome challenges', category: 'strength' },
+  { id: '9', text: 'I am enough, exactly as I am', category: 'self-love' },
+  { id: '10', text: 'I choose to focus on what I can control', category: 'anxiety' },
+  { id: '11', text: 'My mental health is a priority', category: 'self-care' },
+  { id: '12', text: 'I am resilient and can bounce back', category: 'strength' },
+  { id: '13', text: 'I give myself permission to rest', category: 'self-care' },
+  { id: '14', text: 'I am proud of how far I have come', category: 'growth' },
+  { id: '15', text: 'I radiate positive energy', category: 'positivity' },
+];
+
+export const ANXIETY_TECHNIQUES: AnxietyTechnique[] = [
+  {
+    id: '1',
+    name: '5-4-3-2-1 Grounding',
+    description: 'Use your senses to ground yourself in the present moment',
+    icon: '👁️',
+    duration: 5,
+    steps: [
+      'Name 5 things you can see around you',
+      'Name 4 things you can touch',
+      'Name 3 things you can hear',
+      'Name 2 things you can smell',
+      'Name 1 thing you can taste',
+    ],
+  },
+  {
+    id: '2',
+    name: 'Progressive Muscle Relaxation',
+    description: 'Release physical tension by tensing and relaxing muscle groups',
+    icon: '💪',
+    duration: 10,
+    steps: [
+      'Find a comfortable position',
+      'Tense your fists for 5 seconds, then release',
+      'Tense your arms for 5 seconds, then release',
+      'Tense your shoulders for 5 seconds, then release',
+      'Continue with legs, feet, and face',
+      'Notice the difference between tension and relaxation',
+    ],
+  },
+  {
+    id: '3',
+    name: 'Thought Stopping',
+    description: 'Interrupt negative thought patterns',
+    icon: '🛑',
+    duration: 3,
+    steps: [
+      'Notice when you have an anxious thought',
+      'Say "STOP" firmly in your mind',
+      'Take three deep breaths',
+      'Replace with a positive or neutral thought',
+      'Refocus on the present moment',
+    ],
+  },
+  {
+    id: '4',
+    name: 'Body Scan Meditation',
+    description: 'Bring awareness to each part of your body',
+    icon: '🧘',
+    duration: 8,
+    steps: [
+      'Lie down or sit comfortably',
+      'Close your eyes and breathe naturally',
+      'Focus on your toes, then slowly move up',
+      'Notice any tension or sensations',
+      'Breathe into areas of tension',
+      'Continue until you reach the top of your head',
+    ],
+  },
+  {
+    id: '5',
+    name: 'Safe Place Visualization',
+    description: 'Imagine a peaceful, safe environment',
+    icon: '🏝️',
+    duration: 5,
+    steps: [
+      'Close your eyes and take deep breaths',
+      'Imagine a place where you feel completely safe',
+      'Notice the colors, sounds, and smells',
+      'Feel the peace and safety of this place',
+      'Stay here as long as you need',
+      'Open your eyes when ready',
+    ],
+  },
+];
+
+export const MOOD_TRIGGERS = [
+  'Work stress',
+  'Lack of sleep',
+  'Social interaction',
+  'Exercise',
+  'Weather',
+  'Family',
+  'Health',
+  'Financial concerns',
+  'Relationship issues',
+  'Screen time',
+  'Caffeine',
+  'Alcohol',
+  'Diet',
+  'Loneliness',
+  'Overstimulation',
+];
+
+export const ACTIVITIES = [
+  'Exercise',
+  'Meditation',
+  'Reading',
+  'Socializing',
+  'Work',
+  'Hobbies',
+  'Nature walk',
+  'Music',
+  'Creative work',
+  'Rest',
+  'Cooking',
+  'Gaming',
+  'Therapy',
+  'Journaling',
+  'Self-care',
 ];

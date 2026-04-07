@@ -1,18 +1,27 @@
 import { useState, useEffect, useRef } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Modal, Animated } from 'react-native';
+import { StyleSheet, ScrollView, TouchableOpacity, View, Modal, Animated, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BREATHING_EXERCISES } from '@/constants/data';
-import type { BreathingExercise } from '@/types';
+import { BREATHING_EXERCISES, ANXIETY_TECHNIQUES } from '@/constants/data';
+import { Colors } from '@/constants/theme';
+import type { BreathingExercise, AnxietyTechnique } from '@/types';
+import * as Haptics from 'expo-haptics';
 
 type BreathingPhase = 'inhale' | 'hold' | 'exhale' | 'rest';
+type TabType = 'breathing' | 'anxiety';
 
 export default function BreathingScreen() {
+  const colorScheme = useRNColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
+
+  const [selectedTab, setSelectedTab] = useState<TabType>('breathing');
   const [selectedExercise, setSelectedExercise] = useState<BreathingExercise | null>(null);
+  const [selectedTechnique, setSelectedTechnique] = useState<AnxietyTechnique | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [currentPhase, setCurrentPhase] = useState<BreathingPhase>('inhale');
   const [currentCycle, setCurrentCycle] = useState(0);
   const [countdown, setCountdown] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0);
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -32,7 +41,7 @@ export default function BreathingScreen() {
   }, [isActive, currentPhase, selectedExercise]);
 
   useEffect(() => {
-    if (isActive) {
+    if (isActive && selectedExercise) {
       animateCircle();
     }
   }, [currentPhase, isActive]);
@@ -57,6 +66,8 @@ export default function BreathingScreen() {
   const advancePhase = () => {
     if (!selectedExercise) return;
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
     setCurrentPhase((prev) => {
       switch (prev) {
         case 'inhale':
@@ -68,6 +79,7 @@ export default function BreathingScreen() {
             const nextCycle = c + 1;
             if (nextCycle >= selectedExercise.cycles) {
               stopExercise();
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               return 0;
             }
             return nextCycle;
@@ -97,6 +109,7 @@ export default function BreathingScreen() {
   };
 
   const startExercise = (exercise: BreathingExercise) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSelectedExercise(exercise);
     setIsActive(true);
     setCurrentPhase('inhale');
@@ -105,12 +118,39 @@ export default function BreathingScreen() {
   };
 
   const stopExercise = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsActive(false);
     setSelectedExercise(null);
     setCurrentPhase('inhale');
     setCurrentCycle(0);
     setCountdown(0);
     scaleAnim.setValue(1);
+  };
+
+  const startTechnique = (technique: AnxietyTechnique) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectedTechnique(technique);
+    setCurrentStep(0);
+  };
+
+  const nextStep = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (selectedTechnique && currentStep < selectedTechnique.steps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const previousStep = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const closeTechnique = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectedTechnique(null);
+    setCurrentStep(0);
   };
 
   const getPhaseText = () => {
@@ -131,63 +171,167 @@ export default function BreathingScreen() {
   const getPhaseColor = () => {
     switch (currentPhase) {
       case 'inhale':
-        return '#4CAF50';
+        return colors.success;
       case 'hold':
-        return '#2196F3';
+        return colors.info;
       case 'exhale':
-        return '#FF9800';
+        return colors.warning;
       case 'rest':
-        return '#9E9E9E';
+        return colors.icon;
       default:
-        return '#4CAF50';
+        return colors.success;
     }
   };
 
+  const getCategoryColor = (category?: string) => {
+    switch (category) {
+      case 'anxiety':
+        return colors.error;
+      case 'stress':
+        return colors.warning;
+      case 'sleep':
+        return colors.info;
+      case 'focus':
+        return colors.success;
+      default:
+        return colors.tint;
+    }
+  };
+
+  const groupedExercises = BREATHING_EXERCISES.reduce((acc, exercise) => {
+    const category = exercise.category || 'other';
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(exercise);
+    return acc;
+  }, {} as Record<string, BreathingExercise[]>);
+
   return (
-    <View style={styles.container}>
-      <ThemedView style={styles.header}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ThemedView style={[styles.header, { borderBottomColor: colors.border }]}>
         <ThemedText type="title" style={styles.title}>
-          Breathing Exercises
+          Wellness Tools
         </ThemedText>
-        <ThemedText style={styles.subtitle}>
-          Guided breathing to reduce stress and anxiety
-        </ThemedText>
+        <View style={styles.tabButtons}>
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              selectedTab === 'breathing' && { backgroundColor: colors.tint, borderColor: colors.tint },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setSelectedTab('breathing');
+            }}
+          >
+            <ThemedText style={[
+              styles.tabButtonText,
+              { color: colors.text },
+              selectedTab === 'breathing' && { color: '#fff' },
+            ]}>
+              🧘 Breathing
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              selectedTab === 'anxiety' && { backgroundColor: colors.tint, borderColor: colors.tint },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setSelectedTab('anxiety');
+            }}
+          >
+            <ThemedText style={[
+              styles.tabButtonText,
+              { color: colors.text },
+              selectedTab === 'anxiety' && { color: '#fff' },
+            ]}>
+              🛡️ Anxiety Relief
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
       </ThemedView>
 
       <ScrollView style={styles.content}>
-        {BREATHING_EXERCISES.map((exercise) => (
-          <TouchableOpacity
-            key={exercise.id}
-            style={styles.exerciseCard}
-            onPress={() => startExercise(exercise)}
-          >
-            <ThemedText style={styles.exerciseName}>{exercise.name}</ThemedText>
-            <ThemedText style={styles.exerciseDescription}>
-              {exercise.description}
+        {selectedTab === 'breathing' ? (
+          <>
+            {Object.entries(groupedExercises).map(([category, exercises]) => (
+              <View key={category} style={styles.categorySection}>
+                <ThemedText style={[styles.categoryTitle, { color: colors.text }]}>
+                  {category === 'anxiety' && '😰 For Anxiety'}
+                  {category === 'stress' && '😌 For Stress Relief'}
+                  {category === 'sleep' && '😴 For Better Sleep'}
+                  {category === 'focus' && '🎯 For Focus'}
+                  {category === 'other' && '🧘 General Breathing'}
+                </ThemedText>
+                {exercises.map((exercise) => (
+                  <TouchableOpacity
+                    key={exercise.id}
+                    style={[styles.exerciseCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    onPress={() => startExercise(exercise)}
+                  >
+                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(exercise.category) }]}>
+                      <ThemedText style={styles.categoryBadgeText}>
+                        {exercise.category?.toUpperCase() || 'GENERAL'}
+                      </ThemedText>
+                    </View>
+                    <ThemedText style={[styles.exerciseName, { color: colors.text }]}>
+                      {exercise.name}
+                    </ThemedText>
+                    <ThemedText style={[styles.exerciseDescription, { color: colors.icon }]}>
+                      {exercise.description}
+                    </ThemedText>
+                    <View style={styles.exerciseDetails}>
+                      <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
+                        ⏱️ {Math.floor(exercise.duration / 60)} min
+                      </ThemedText>
+                      <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
+                        🔄 {exercise.cycles} cycles
+                      </ThemedText>
+                      <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
+                        {exercise.inhale}-{exercise.hold}-{exercise.exhale}
+                      </ThemedText>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ))}
+          </>
+        ) : (
+          <>
+            <ThemedText style={[styles.sectionDescription, { color: colors.text }]}>
+              Quick techniques to help manage anxiety and stress in the moment
             </ThemedText>
-            <View style={styles.exerciseDetails}>
-              <ThemedText style={styles.exerciseDetail}>
-                ⏱️ {Math.floor(exercise.duration / 60)} min
-              </ThemedText>
-              <ThemedText style={styles.exerciseDetail}>
-                🔄 {exercise.cycles} cycles
-              </ThemedText>
-            </View>
-          </TouchableOpacity>
-        ))}
-
-        <ThemedView style={styles.infoSection}>
-          <ThemedText type="subtitle" style={styles.infoTitle}>
-            Benefits of Breathing Exercises
-          </ThemedText>
-          <ThemedText style={styles.infoText}>
-            • Reduces stress and anxiety{'\n'}
-            • Improves focus and concentration{'\n'}
-            • Lowers blood pressure{'\n'}
-            • Promotes better sleep{'\n'}
-            • Enhances emotional regulation
-          </ThemedText>
-        </ThemedView>
+            {ANXIETY_TECHNIQUES.map((technique) => (
+              <TouchableOpacity
+                key={technique.id}
+                style={[styles.techniqueCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={() => startTechnique(technique)}
+              >
+                <View style={styles.techniqueHeader}>
+                  <ThemedText style={styles.techniqueIcon}>{technique.icon}</ThemedText>
+                  <View style={styles.techniqueInfo}>
+                    <ThemedText style={[styles.techniqueName, { color: colors.text }]}>
+                      {technique.name}
+                    </ThemedText>
+                    <ThemedText style={[styles.techniqueDescription, { color: colors.icon }]}>
+                      {technique.description}
+                    </ThemedText>
+                  </View>
+                </View>
+                <View style={styles.techniqueMeta}>
+                  <ThemedText style={[styles.techniqueDetail, { color: colors.icon }]}>
+                    ⏱️ ~{technique.duration} min
+                  </ThemedText>
+                  <ThemedText style={[styles.techniqueDetail, { color: colors.icon }]}>
+                    {technique.steps.length} steps
+                  </ThemedText>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
       </ScrollView>
 
       <Modal
@@ -196,18 +340,18 @@ export default function BreathingScreen() {
         presentationStyle="fullScreen"
         onRequestClose={stopExercise}
       >
-        <ThemedView style={styles.exerciseModal}>
-          <TouchableOpacity style={styles.closeButton} onPress={stopExercise}>
+        <ThemedView style={[styles.exerciseModal, { backgroundColor: colors.background }]}>
+          <TouchableOpacity style={[styles.closeButton, { backgroundColor: 'rgba(0,0,0,0.1)' }]} onPress={stopExercise}>
             <ThemedText style={styles.closeButtonText}>✕</ThemedText>
           </TouchableOpacity>
 
           <View style={styles.exerciseContent}>
-            <ThemedText style={styles.exerciseTitle}>
+            <ThemedText style={[styles.exerciseTitle, { color: colors.text }]}>
               {selectedExercise?.name}
             </ThemedText>
 
             <View style={styles.cycleCounter}>
-              <ThemedText style={styles.cycleText}>
+              <ThemedText style={[styles.cycleText, { color: colors.icon }]}>
                 Cycle {currentCycle + 1} of {selectedExercise?.cycles}
               </ThemedText>
             </View>
@@ -227,10 +371,83 @@ export default function BreathingScreen() {
               </Animated.View>
             </View>
 
-            <ThemedText style={styles.instructionText}>
+            <ThemedText style={[styles.instructionText, { color: colors.icon }]}>
               Follow the circle as it expands and contracts
             </ThemedText>
           </View>
+        </ThemedView>
+      </Modal>
+
+      <Modal
+        visible={selectedTechnique !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={closeTechnique}
+      >
+        <ThemedView style={[styles.techniqueModal, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <TouchableOpacity onPress={closeTechnique}>
+              <ThemedText style={[styles.modalCancelButton, { color: colors.icon }]}>Close</ThemedText>
+            </TouchableOpacity>
+            <ThemedText type="subtitle">
+              {selectedTechnique?.icon} {selectedTechnique?.name}
+            </ThemedText>
+            <View style={{ width: 60 }} />
+          </View>
+
+          <ScrollView style={styles.modalContent}>
+            <View style={styles.progressBar}>
+              {selectedTechnique?.steps.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.progressDot,
+                    { backgroundColor: colors.border },
+                    index <= currentStep && { backgroundColor: colors.tint },
+                  ]}
+                />
+              ))}
+            </View>
+
+            <View style={styles.stepContainer}>
+              <ThemedText style={[styles.stepNumber, { color: colors.icon }]}>
+                Step {currentStep + 1} of {selectedTechnique?.steps.length}
+              </ThemedText>
+              <ThemedText style={[styles.stepText, { color: colors.text }]}>
+                {selectedTechnique?.steps[currentStep]}
+              </ThemedText>
+            </View>
+
+            <View style={styles.navigationButtons}>
+              <TouchableOpacity
+                style={[
+                  styles.navButton,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                  currentStep === 0 && { opacity: 0.5 },
+                ]}
+                onPress={previousStep}
+                disabled={currentStep === 0}
+              >
+                <ThemedText style={[styles.navButtonText, { color: colors.text }]}>← Previous</ThemedText>
+              </TouchableOpacity>
+              
+              {currentStep < (selectedTechnique?.steps.length || 0) - 1 ? (
+                <TouchableOpacity
+                  style={[styles.navButton, { backgroundColor: colors.tint, borderColor: colors.tint }]}
+                  onPress={nextStep}
+                >
+                  <ThemedText style={styles.navButtonTextPrimary}>Next →</ThemedText>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.navButton, { backgroundColor: colors.success, borderColor: colors.success }]}
+                  onPress={closeTechnique}
+                >
+                  <ThemedText style={styles.navButtonTextPrimary}>Complete ✓</ThemedText>
+                </TouchableOpacity>
+              )}
+            </View>
+          </ScrollView>
         </ThemedView>
       </Modal>
     </View>
@@ -244,25 +461,62 @@ const styles = StyleSheet.create({
   header: {
     padding: 20,
     paddingTop: 60,
+    borderBottomWidth: 1,
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginBottom: 16,
   },
-  subtitle: {
-    fontSize: 16,
-    opacity: 0.7,
+  tabButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  tabButton: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  tabButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   content: {
     flex: 1,
     padding: 20,
   },
+  categorySection: {
+    marginBottom: 32,
+  },
+  categoryTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  sectionDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20,
+  },
   exerciseCard: {
     padding: 20,
     borderRadius: 16,
-    backgroundColor: '#f5f5f5',
+    borderWidth: 1,
     marginBottom: 16,
+  },
+  categoryBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  categoryBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: 'bold',
   },
   exerciseName: {
     fontSize: 20,
@@ -272,7 +526,6 @@ const styles = StyleSheet.create({
   exerciseDescription: {
     fontSize: 14,
     lineHeight: 20,
-    opacity: 0.8,
     marginBottom: 12,
   },
   exerciseDetails: {
@@ -281,23 +534,40 @@ const styles = StyleSheet.create({
   },
   exerciseDetail: {
     fontSize: 14,
-    opacity: 0.7,
   },
-  infoSection: {
+  techniqueCard: {
     padding: 20,
     borderRadius: 16,
-    backgroundColor: '#e3f2fd',
-    marginTop: 16,
-    marginBottom: 32,
+    borderWidth: 1,
+    marginBottom: 16,
   },
-  infoTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+  techniqueHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     marginBottom: 12,
   },
-  infoText: {
+  techniqueIcon: {
+    fontSize: 40,
+    marginRight: 16,
+  },
+  techniqueInfo: {
+    flex: 1,
+  },
+  techniqueName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  techniqueDescription: {
     fontSize: 14,
-    lineHeight: 24,
+    lineHeight: 20,
+  },
+  techniqueMeta: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  techniqueDetail: {
+    fontSize: 14,
   },
   exerciseModal: {
     flex: 1,
@@ -311,7 +581,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -335,7 +604,6 @@ const styles = StyleSheet.create({
   },
   cycleText: {
     fontSize: 16,
-    opacity: 0.7,
   },
   breathingCircleContainer: {
     width: 250,
@@ -351,10 +619,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
@@ -373,6 +638,66 @@ const styles = StyleSheet.create({
   instructionText: {
     fontSize: 16,
     textAlign: 'center',
-    opacity: 0.7,
+  },
+  techniqueModal: {
+    flex: 1,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    paddingTop: 60,
+    borderBottomWidth: 1,
+  },
+  modalCancelButton: {
+    fontSize: 16,
+  },
+  modalContent: {
+    flex: 1,
+    padding: 20,
+  },
+  progressBar: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 32,
+  },
+  progressDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  stepContainer: {
+    marginBottom: 32,
+  },
+  stepNumber: {
+    fontSize: 14,
+    marginBottom: 12,
+  },
+  stepText: {
+    fontSize: 24,
+    lineHeight: 36,
+    fontWeight: '600',
+  },
+  navigationButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  navButton: {
+    flex: 1,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  navButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  navButtonTextPrimary: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
   },
 });

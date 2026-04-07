@@ -1,11 +1,32 @@
-import { StyleSheet, ScrollView, TouchableOpacity, View, Linking, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, ScrollView, TouchableOpacity, View, Linking, Alert, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MENTAL_HEALTH_RESOURCES, EMERGENCY_CONTACTS } from '@/constants/data';
+import { MENTAL_HEALTH_RESOURCES, EMERGENCY_CONTACTS, AFFIRMATIONS } from '@/constants/data';
+import { Colors } from '@/constants/theme';
 import type { Resource, EmergencyContact } from '@/types';
+import * as Haptics from 'expo-haptics';
 
 export default function ResourcesScreen() {
+  const colorScheme = useRNColorScheme();
+  const colors = Colors[colorScheme ?? 'light'];
+
+  const [dailyAffirmation, setDailyAffirmation] = useState('');
+  const [affirmationCategory, setAffirmationCategory] = useState('');
+
+  useEffect(() => {
+    loadDailyAffirmation();
+  }, []);
+
+  const loadDailyAffirmation = () => {
+    const randomAffirmation = AFFIRMATIONS[Math.floor(Math.random() * AFFIRMATIONS.length)];
+    setDailyAffirmation(randomAffirmation.text);
+    setAffirmationCategory(randomAffirmation.category);
+  };
+
   const handleResourcePress = async (resource: Resource) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
     if (resource.type === 'hotline' && resource.phone) {
       const phoneUrl = `tel:${resource.phone}`;
       const canOpen = await Linking.canOpenURL(phoneUrl);
@@ -16,7 +37,13 @@ export default function ResourcesScreen() {
           `Call ${resource.phone}?`,
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Call', onPress: () => Linking.openURL(phoneUrl) },
+            { 
+              text: 'Call', 
+              onPress: () => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Linking.openURL(phoneUrl);
+              }
+            },
           ]
         );
       } else {
@@ -25,6 +52,7 @@ export default function ResourcesScreen() {
     } else if (resource.type === 'website' && resource.url) {
       const canOpen = await Linking.canOpenURL(resource.url);
       if (canOpen) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         Linking.openURL(resource.url);
       } else {
         Alert.alert('Error', 'Unable to open this link');
@@ -33,6 +61,8 @@ export default function ResourcesScreen() {
   };
 
   const handleEmergencyCall = async (contact: EmergencyContact) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    
     const phoneUrl = `tel:${contact.phone}`;
     const canOpen = await Linking.canOpenURL(phoneUrl);
     
@@ -45,7 +75,10 @@ export default function ResourcesScreen() {
           { 
             text: 'Call Now', 
             style: 'destructive',
-            onPress: () => Linking.openURL(phoneUrl) 
+            onPress: () => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              Linking.openURL(phoneUrl);
+            }
           },
         ]
       );
@@ -70,29 +103,52 @@ export default function ResourcesScreen() {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
       <ThemedView style={styles.content}>
-        <ThemedView style={styles.emergencySection}>
-          <ThemedText type="title" style={styles.emergencyTitle}>
-            🚨 Emergency Contacts
-          </ThemedText>
-          <ThemedText style={styles.emergencySubtitle}>
-            If you're in crisis, please reach out immediately
-          </ThemedText>
+        <ThemedView style={[styles.affirmationSection, { backgroundColor: colors.tint }]}>
+          <ThemedText style={styles.affirmationIcon}>✨</ThemedText>
+          <ThemedText style={styles.affirmationLabel}>Daily Affirmation</ThemedText>
+          <ThemedText style={styles.affirmationText}>"{dailyAffirmation}"</ThemedText>
+          <TouchableOpacity
+            style={[styles.refreshButton, { backgroundColor: 'rgba(255,255,255,0.2)' }]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              loadDailyAffirmation();
+            }}
+          >
+            <ThemedText style={styles.refreshButtonText}>🔄 New Affirmation</ThemedText>
+          </TouchableOpacity>
+        </ThemedView>
+
+        <ThemedView style={[styles.emergencySection, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}>
+          <View style={styles.emergencySectionHeader}>
+            <ThemedText style={[styles.emergencyTitle, { color: '#b91c1c' }]}>
+              🚨 Emergency Contacts
+            </ThemedText>
+            <ThemedText style={[styles.emergencySubtitle, { color: '#991b1b' }]}>
+              If you're in crisis, please reach out immediately
+            </ThemedText>
+          </View>
 
           {EMERGENCY_CONTACTS.map((contact) => (
             <TouchableOpacity
               key={contact.id}
-              style={styles.emergencyCard}
+              style={[styles.emergencyCard, { backgroundColor: '#fff', borderColor: '#fca5a5' }]}
               onPress={() => handleEmergencyCall(contact)}
             >
               <View style={styles.emergencyCardContent}>
-                <ThemedText style={styles.emergencyName}>{contact.name}</ThemedText>
-                <ThemedText style={styles.emergencyPhone}>{contact.phone}</ThemedText>
+                <ThemedText style={[styles.emergencyName, { color: '#1f2937' }]}>
+                  {contact.name}
+                </ThemedText>
+                <ThemedText style={[styles.emergencyPhone, { color: '#1976D2' }]}>
+                  {contact.phone}
+                </ThemedText>
                 {contact.available247 && (
-                  <ThemedText style={styles.emergencyAvailability}>
-                    Available 24/7
-                  </ThemedText>
+                  <View style={[styles.availabilityBadge, { backgroundColor: '#10b981' }]}>
+                    <ThemedText style={styles.availabilityText}>
+                      Available 24/7
+                    </ThemedText>
+                  </View>
                 )}
               </View>
               <ThemedText style={styles.callIcon}>📞</ThemedText>
@@ -101,29 +157,33 @@ export default function ResourcesScreen() {
         </ThemedView>
 
         <ThemedView style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
+          <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>
             Mental Health Resources
           </ThemedText>
 
           {MENTAL_HEALTH_RESOURCES.map((resource) => (
             <TouchableOpacity
               key={resource.id}
-              style={styles.resourceCard}
+              style={[styles.resourceCard, { backgroundColor: colors.card, borderColor: colors.border }]}
               onPress={() => handleResourcePress(resource)}
             >
               <ThemedText style={styles.resourceIcon}>
                 {getResourceIcon(resource.type)}
               </ThemedText>
               <View style={styles.resourceContent}>
-                <ThemedText style={styles.resourceTitle}>{resource.title}</ThemedText>
-                <ThemedText style={styles.resourceDescription}>
+                <ThemedText style={[styles.resourceTitle, { color: colors.text }]}>
+                  {resource.title}
+                </ThemedText>
+                <ThemedText style={[styles.resourceDescription, { color: colors.icon }]}>
                   {resource.description}
                 </ThemedText>
                 {resource.phone && (
-                  <ThemedText style={styles.resourceContact}>{resource.phone}</ThemedText>
+                  <ThemedText style={[styles.resourceContact, { color: colors.info }]}>
+                    {resource.phone}
+                  </ThemedText>
                 )}
                 {resource.url && (
-                  <ThemedText style={styles.resourceContact} numberOfLines={1}>
+                  <ThemedText style={[styles.resourceContact, { color: colors.info }]} numberOfLines={1}>
                     {resource.url}
                   </ThemedText>
                 )}
@@ -133,48 +193,32 @@ export default function ResourcesScreen() {
         </ThemedView>
 
         <ThemedView style={styles.section}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
+          <ThemedText type="subtitle" style={[styles.sectionTitle, { color: colors.text }]}>
             Self-Care Tips
           </ThemedText>
 
-          <ThemedView style={styles.tipCard}>
-            <ThemedText style={styles.tipTitle}>🧘‍♀️ Practice Mindfulness</ThemedText>
-            <ThemedText style={styles.tipText}>
-              Take a few minutes each day to focus on your breathing and be present in the moment.
-            </ThemedText>
-          </ThemedView>
-
-          <ThemedView style={styles.tipCard}>
-            <ThemedText style={styles.tipTitle}>💪 Stay Active</ThemedText>
-            <ThemedText style={styles.tipText}>
-              Regular exercise can help reduce stress and improve your mood.
-            </ThemedText>
-          </ThemedView>
-
-          <ThemedView style={styles.tipCard}>
-            <ThemedText style={styles.tipTitle}>😴 Prioritize Sleep</ThemedText>
-            <ThemedText style={styles.tipText}>
-              Aim for 7-9 hours of quality sleep each night for better mental health.
-            </ThemedText>
-          </ThemedView>
-
-          <ThemedView style={styles.tipCard}>
-            <ThemedText style={styles.tipTitle}>🤝 Connect with Others</ThemedText>
-            <ThemedText style={styles.tipText}>
-              Maintain relationships with friends and family. Social support is vital.
-            </ThemedText>
-          </ThemedView>
-
-          <ThemedView style={styles.tipCard}>
-            <ThemedText style={styles.tipTitle}>🍎 Eat Well</ThemedText>
-            <ThemedText style={styles.tipText}>
-              A balanced diet can improve your energy levels and overall well-being.
-            </ThemedText>
-          </ThemedView>
+          {[
+            { icon: '🧘‍♀️', title: 'Practice Mindfulness', text: 'Take a few minutes each day to focus on your breathing and be present in the moment.' },
+            { icon: '💪', title: 'Stay Active', text: 'Regular exercise can help reduce stress and improve your mood.' },
+            { icon: '😴', title: 'Prioritize Sleep', text: 'Aim for 7-9 hours of quality sleep each night for better mental health.' },
+            { icon: '🤝', title: 'Connect with Others', text: 'Maintain relationships with friends and family. Social support is vital.' },
+            { icon: '🍎', title: 'Eat Well', text: 'A balanced diet can improve your energy levels and overall well-being.' },
+            { icon: '📝', title: 'Journal Regularly', text: 'Writing about your thoughts and feelings can help process emotions.' },
+            { icon: '🎯', title: 'Set Boundaries', text: 'Learn to say no and protect your time and energy.' },
+            { icon: '🎨', title: 'Find Creative Outlets', text: 'Engage in activities that bring you joy and allow self-expression.' },
+          ].map((tip, index) => (
+            <ThemedView key={index} style={[styles.tipCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <ThemedText style={styles.tipIcon}>{tip.icon}</ThemedText>
+              <View style={styles.tipContent}>
+                <ThemedText style={[styles.tipTitle, { color: colors.text }]}>{tip.title}</ThemedText>
+                <ThemedText style={[styles.tipText, { color: colors.icon }]}>{tip.text}</ThemedText>
+              </View>
+            </ThemedView>
+          ))}
         </ThemedView>
 
-        <ThemedView style={styles.disclaimer}>
-          <ThemedText style={styles.disclaimerText}>
+        <ThemedView style={[styles.disclaimer, { backgroundColor: colors.warning + '20', borderColor: colors.warning }]}>
+          <ThemedText style={[styles.disclaimerText, { color: colors.text }]}>
             This app is not a substitute for professional medical advice, diagnosis, or treatment. 
             If you're experiencing a mental health crisis, please contact emergency services or a mental health professional immediately.
           </ThemedText>
@@ -192,36 +236,69 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 60,
   },
+  affirmationSection: {
+    padding: 24,
+    borderRadius: 20,
+    marginBottom: 24,
+    alignItems: 'center',
+  },
+  affirmationIcon: {
+    fontSize: 48,
+    marginBottom: 12,
+  },
+  affirmationLabel: {
+    fontSize: 14,
+    color: '#fff',
+    opacity: 0.9,
+    marginBottom: 12,
+    fontWeight: '600',
+  },
+  affirmationText: {
+    fontSize: 20,
+    lineHeight: 30,
+    textAlign: 'center',
+    color: '#fff',
+    fontStyle: 'italic',
+    marginBottom: 16,
+  },
+  refreshButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  refreshButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   emergencySection: {
     marginBottom: 32,
     padding: 20,
-    borderRadius: 16,
-    backgroundColor: '#ffebee',
+    borderRadius: 20,
+    borderWidth: 2,
+  },
+  emergencySectionHeader: {
+    marginBottom: 16,
   },
   emergencyTitle: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#c62828',
   },
   emergencySubtitle: {
     fontSize: 14,
-    marginBottom: 16,
-    opacity: 0.8,
+    opacity: 0.9,
   },
   emergencyCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#fff',
+    borderRadius: 16,
     marginBottom: 12,
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
@@ -232,17 +309,22 @@ const styles = StyleSheet.create({
   emergencyName: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   emergencyPhone: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '600',
-    color: '#1976D2',
-    marginBottom: 4,
+    marginBottom: 6,
   },
-  emergencyAvailability: {
+  availabilityBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  availabilityText: {
+    color: '#fff',
     fontSize: 12,
-    color: '#4CAF50',
     fontWeight: '600',
   },
   callIcon: {
@@ -252,15 +334,15 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 16,
   },
   resourceCard: {
     flexDirection: 'row',
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#f5f5f5',
+    borderRadius: 16,
+    borderWidth: 1,
     marginBottom: 12,
   },
   resourceIcon: {
@@ -273,45 +355,49 @@ const styles = StyleSheet.create({
   resourceTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   resourceDescription: {
     fontSize: 14,
     lineHeight: 20,
-    opacity: 0.8,
-    marginBottom: 4,
+    marginBottom: 6,
   },
   resourceContact: {
     fontSize: 14,
-    color: '#1976D2',
     fontWeight: '600',
   },
   tipCard: {
+    flexDirection: 'row',
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#f5f5f5',
+    borderRadius: 16,
+    borderWidth: 1,
     marginBottom: 12,
+  },
+  tipIcon: {
+    fontSize: 32,
+    marginRight: 16,
+  },
+  tipContent: {
+    flex: 1,
   },
   tipTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   tipText: {
     fontSize: 14,
     lineHeight: 20,
-    opacity: 0.8,
   },
   disclaimer: {
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: '#fff3e0',
+    borderRadius: 16,
+    borderWidth: 1,
     marginBottom: 32,
   },
   disclaimerText: {
     fontSize: 12,
     lineHeight: 18,
-    opacity: 0.8,
     textAlign: 'center',
   },
 });
