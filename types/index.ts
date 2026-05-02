@@ -72,3 +72,20 @@ export interface MoodStats {
   moodDistribution: Record<MoodLevel, number>;
   commonTriggers: string[];
 }
+
+export interface Goal {
+  id: string;
+  title: string;
+  description?: string;
+  completed: boolean;
+  createdAt: number;
+  completedAt?: number;
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+}
