@@ -3,23 +3,35 @@ import { Drawer } from 'expo-router/drawer';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { usePathname } from 'expo-router';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { CustomDrawerContent } from '@/components/custom-drawer-content';
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+function getHeaderTitle(pathname: string): string {
+  if (pathname.includes('/goals')) return 'Goals';
+  if (pathname.includes('/notes')) return 'Notes';
+  if (pathname.includes('/journal')) return 'Journal';
+  if (pathname.includes('/breathing')) return 'Breathe';
+  if (pathname.includes('/resources')) return 'Resources';
+  return 'Home';
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
+  const pathname = usePathname();
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <Drawer
+          drawerContent={(props) => <CustomDrawerContent {...props} />}
           screenOptions={{
             headerShown: true,
             drawerActiveTintColor: colors.tint,
@@ -37,33 +49,7 @@ export default function RootLayout() {
             name="(tabs)"
             options={{
               headerShown: true,
-              drawerLabel: 'Home',
-              title: 'Mental Health',
-              drawerIcon: ({ color, size }) => (
-                <IconSymbol name="house.fill" color={color} size={size} />
-              ),
-            }}
-          />
-          <Drawer.Screen
-            name="goals"
-            options={{
-              drawerLabel: 'Goals',
-              title: 'Goals',
-              headerShown: true,
-              drawerIcon: ({ color, size }) => (
-                <IconSymbol name="target" color={color} size={size} />
-              ),
-            }}
-          />
-          <Drawer.Screen
-            name="notes"
-            options={{
-              drawerLabel: 'Notes',
-              title: 'Notes',
-              headerShown: true,
-              drawerIcon: ({ color, size }) => (
-                <IconSymbol name="note.text" color={color} size={size} />
-              ),
+              title: getHeaderTitle(pathname),
             }}
           />
           <Drawer.Screen
