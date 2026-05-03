@@ -6,8 +6,8 @@ import type { Note } from '@/types';
 import { storageService } from '@/utils/storage';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function NotesScreen() {
   const darkMode = useGlobalStore((state) => state.darkMode);
@@ -19,14 +19,18 @@ export default function NotesScreen() {
   const [content, setContent] = useState('');
   const [editingNote, setEditingNote] = useState<Note | null>(null);
 
-  useEffect(() => {
-    loadNotes();
+  const loadNotes = useCallback(async () => {
+    try {
+      const savedNotes = await storageService.getNotes();
+      setNotes((savedNotes ?? []).sort((a, b) => b.updatedAt - a.updatedAt));
+    } catch (e) {
+      setNotes([]);
+    }
   }, []);
 
-  const loadNotes = async () => {
-    const savedNotes = await storageService.getNotes();
-    setNotes(savedNotes.sort((a, b) => b.updatedAt - a.updatedAt));
-  };
+  useEffect(() => {
+    loadNotes();
+  }, [loadNotes]);
 
   const openAddModal = () => {
     setEditingNote(null);
@@ -48,12 +52,14 @@ export default function NotesScreen() {
       return;
     }
 
+    const now = Date.now();
+
     const note: Note = {
-      id: editingNote?.id || Date.now().toString(),
+      id: editingNote?.id || now.toString(),
       title: title.trim() || 'Untitled Note',
       content: content.trim(),
-      createdAt: editingNote?.createdAt || Date.now(),
-      updatedAt: Date.now(),
+      createdAt: editingNote?.createdAt || now,
+      updatedAt: now,
     };
 
     try {
@@ -62,14 +68,14 @@ export default function NotesScreen() {
       setTitle('');
       setContent('');
       setEditingNote(null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       loadNotes();
     } catch (error) {
       Alert.alert('Error', 'Failed to save note. Please try again.');
     }
   };
 
-  const deleteNote = async (noteId: string) => {
+  const deleteNote = (noteId: string) => {
     Alert.alert(
       'Delete Note',
       'Are you sure you want to delete this note?',
@@ -81,7 +87,7 @@ export default function NotesScreen() {
           onPress: async () => {
             try {
               await storageService.deleteNote(noteId);
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               loadNotes();
             } catch (error) {
               Alert.alert('Error', 'Failed to delete note. Please try again.');
@@ -97,11 +103,12 @@ export default function NotesScreen() {
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: colors.tint }]}
         onPress={openAddModal}
+        accessibilityLabel="Add Note"
       >
         <ThemedText style={styles.fabText}>+</ThemedText>
       </TouchableOpacity>
 
-      <ScrollView style={styles.contentWithFab}>
+      <ScrollView style={styles.contentWithFab} keyboardShouldPersistTaps="handled">
         {notes.length === 0 && (
           <ThemedView style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <ThemedText style={styles.emptyStateIcon}>📝</ThemedText>
@@ -116,6 +123,7 @@ export default function NotesScreen() {
             key={note.id}
             style={[styles.noteCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => openEditModal(note)}
+            accessibilityLabel={`Edit note: ${note.title}`}
           >
             <View style={styles.noteHeader}>
               <ThemedText style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
@@ -124,11 +132,12 @@ export default function NotesScreen() {
               <TouchableOpacity
                 style={styles.deleteButton}
                 onPress={() => deleteNote(note.id)}
+                accessibilityLabel={`Delete note: ${note.title}`}
               >
                 <ThemedText style={styles.deleteButtonText}>🗑️</ThemedText>
               </TouchableOpacity>
             </View>
-            {note.content && (
+            {Boolean(note.content) && (
               <ThemedText style={[styles.notePreview, { color: colors.icon }]} numberOfLines={3}>
                 {note.content}
               </ThemedText>
@@ -146,41 +155,49 @@ export default function NotesScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setModalVisible(false)}
       >
-        <ThemedView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity onPress={() => setModalVisible(false)}>
-              <ThemedText style={[styles.modalCancelButton, { color: colors.icon }]}>Cancel</ThemedText>
-            </TouchableOpacity>
-            <ThemedText type="subtitle">
-              {editingNote ? 'Edit Note' : 'New Note'}
-            </ThemedText>
-            <TouchableOpacity onPress={saveNote}>
-              <ThemedText style={[styles.modalSaveButton, { color: colors.tint }]}>Save</ThemedText>
-            </TouchableOpacity>
-          </View>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ThemedView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <TouchableOpacity onPress={() => setModalVisible(false)} accessibilityLabel="Cancel note edit">
+                <ThemedText style={[styles.modalCancelButton, { color: colors.icon }]}>Cancel</ThemedText>
+              </TouchableOpacity>
+              <ThemedText type="subtitle">
+                {editingNote ? 'Edit Note' : 'New Note'}
+              </ThemedText>
+              <TouchableOpacity onPress={saveNote} accessibilityLabel="Save note">
+                <ThemedText style={[styles.modalSaveButton, { color: colors.tint }]}>Save</ThemedText>
+              </TouchableOpacity>
+            </View>
 
-          <ScrollView style={styles.modalContent}>
-            <ThemedText style={[styles.label, { color: colors.text }]}>Title</ThemedText>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
-              value={title}
-              onChangeText={setTitle}
-              placeholder="Note title..."
-              placeholderTextColor={colors.icon}
-            />
+            <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
+              <ThemedText style={[styles.label, { color: colors.text }]}>Title</ThemedText>
+              <TextInput
+                style={[styles.input, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
+                value={title}
+                onChangeText={setTitle}
+                placeholder="Note title..."
+                placeholderTextColor={colors.icon}
+                autoFocus={modalVisible}
+                accessibilityLabel="Note title input"
+              />
 
-            <ThemedText style={[styles.label, { color: colors.text }]}>Content</ThemedText>
-            <TextInput
-              style={[styles.input, styles.textArea, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
-              value={content}
-              onChangeText={setContent}
-              placeholder="Write your thoughts here..."
-              placeholderTextColor={colors.icon}
-              multiline
-              numberOfLines={10}
-            />
-          </ScrollView>
-        </ThemedView>
+              <ThemedText style={[styles.label, { color: colors.text }]}>Content</ThemedText>
+              <TextInput
+                style={[styles.input, styles.textArea, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
+                value={content}
+                onChangeText={setContent}
+                placeholder="Write your thoughts here..."
+                placeholderTextColor={colors.icon}
+                multiline
+                numberOfLines={10}
+                accessibilityLabel="Note content input"
+              />
+            </ScrollView>
+          </ThemedView>
+        </KeyboardAvoidingView>
       </Modal>
     </ThemedView>
   );

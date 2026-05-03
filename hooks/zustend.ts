@@ -1,13 +1,5 @@
+import { Goal } from "@/types";
 import create from "zustand";
-
-interface Goal {
-  id: string;
-  title: string;
-  description: string;
-  completed: boolean;
-  createdAt: number;
-  completedAt: number;
-}
 
 // Example state for demonstration, adjust according to your app's needs
 type AppState = {

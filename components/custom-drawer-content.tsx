@@ -4,6 +4,7 @@ import { useGlobalStore } from '@/hooks/zustend';
 import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
 import { usePathname, useRouter } from 'expo-router';
 import { StyleSheet, Switch, View } from 'react-native';
+import { ThemedText } from './themed-text';
 
 export function CustomDrawerContent(props: any) {
   const router = useRouter();
@@ -44,8 +45,21 @@ export function CustomDrawerContent(props: any) {
           labelStyle={{ color: isActive('/(tabs)/notes') ? colors.tint : colors.text }}
           style={isActive('/(tabs)/notes') ? { backgroundColor: colors.card } : undefined}
         />
+
+        <View
+          style={{
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: colors.border ?? '#ccc',
+            marginVertical: 16,
+            marginHorizontal: 8,
+          }}
+        />
+
         <View style={styles.darkModeToggleContainer}>
           <IconSymbol name={darkMode ? "moon.stars.fill" : "sun.max.fill"} color={colors.icon} size={22} />
+          <ThemedText style={{ marginLeft: 8, fontSize: 16 }}>
+            {darkMode ? 'Dark' : 'Light'} mode
+          </ThemedText>
           <Switch
             value={darkMode}
             onValueChange={setDarkMode}
@@ -56,6 +70,7 @@ export function CustomDrawerContent(props: any) {
           />
         </View>
       </View>
+
     </DrawerContentScrollView>
   );
 }
