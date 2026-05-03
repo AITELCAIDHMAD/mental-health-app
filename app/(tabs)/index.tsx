@@ -1,14 +1,15 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Alert, Modal, TextInput, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { storageService } from '@/utils/storage';
-import { calculateMoodStats, getLast7DaysMoodData, getMoodColor, getMoodEmoji, getMoodLabel } from '@/utils/moodAnalytics';
-import { AFFIRMATIONS, MOOD_TRIGGERS, ACTIVITIES } from '@/constants/data';
+import { ACTIVITIES, AFFIRMATIONS, MOOD_TRIGGERS } from '@/constants/data';
 import { Colors } from '@/constants/theme';
-import type { MoodLevel, MoodEntry } from '@/types';
+import { useGlobalStore } from '@/hooks/zustend';
+import type { MoodEntry, MoodLevel } from '@/types';
+import { calculateMoodStats, getLast7DaysMoodData, getMoodColor, getMoodEmoji, getMoodLabel } from '@/utils/moodAnalytics';
+import { storageService } from '@/utils/storage';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
+import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 const MOODS: { level: MoodLevel; emoji: string; label: string }[] = [
   { level: 'great', emoji: '😊', label: 'Great' },
@@ -19,9 +20,8 @@ const MOODS: { level: MoodLevel; emoji: string; label: string }[] = [
 ];
 
 export default function HomeScreen() {
-  const colorScheme = useRNColorScheme();
-  const isDark = colorScheme === 'dark';
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
   const [recentMoods, setRecentMoods] = useState<MoodEntry[]>([]);
@@ -48,7 +48,7 @@ export default function HomeScreen() {
     const moods = await storageService.getMoodEntries();
     const sortedMoods = moods.sort((a, b) => b.timestamp - a.timestamp);
     setRecentMoods(sortedMoods);
-    
+
     const today = format(new Date(), 'yyyy-MM-dd');
     const todayEntry = moods.find(m => m.date === today);
     setTodayMood(todayEntry || null);
@@ -188,7 +188,7 @@ export default function HomeScreen() {
                     const barColor = day.mood > 0 ? getMoodColor(
                       ['terrible', 'bad', 'okay', 'good', 'great'][day.mood - 1] as MoodLevel
                     ) : colors.border;
-                    
+
                     return (
                       <View key={index} style={styles.chartBar}>
                         <View style={styles.barContainer}>

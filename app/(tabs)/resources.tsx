@@ -1,15 +1,16 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Linking, Alert, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MENTAL_HEALTH_RESOURCES, EMERGENCY_CONTACTS, AFFIRMATIONS } from '@/constants/data';
+import { AFFIRMATIONS, EMERGENCY_CONTACTS, MENTAL_HEALTH_RESOURCES } from '@/constants/data';
 import { Colors } from '@/constants/theme';
-import type { Resource, EmergencyContact } from '@/types';
+import { useGlobalStore } from '@/hooks/zustend';
+import type { EmergencyContact, Resource } from '@/types';
 import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export default function ResourcesScreen() {
-  const colorScheme = useRNColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const [dailyAffirmation, setDailyAffirmation] = useState('');
   const [affirmationCategory, setAffirmationCategory] = useState('');
@@ -26,19 +27,19 @@ export default function ResourcesScreen() {
 
   const handleResourcePress = async (resource: Resource) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+
     if (resource.type === 'hotline' && resource.phone) {
       const phoneUrl = `tel:${resource.phone}`;
       const canOpen = await Linking.canOpenURL(phoneUrl);
-      
+
       if (canOpen) {
         Alert.alert(
           resource.title,
           `Call ${resource.phone}?`,
           [
             { text: 'Cancel', style: 'cancel' },
-            { 
-              text: 'Call', 
+            {
+              text: 'Call',
               onPress: () => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 Linking.openURL(phoneUrl);
@@ -62,18 +63,18 @@ export default function ResourcesScreen() {
 
   const handleEmergencyCall = async (contact: EmergencyContact) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    
+
     const phoneUrl = `tel:${contact.phone}`;
     const canOpen = await Linking.canOpenURL(phoneUrl);
-    
+
     if (canOpen) {
       Alert.alert(
         'Emergency Contact',
         `Call ${contact.name} at ${contact.phone}?`,
         [
           { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Call Now', 
+          {
+            text: 'Call Now',
             style: 'destructive',
             onPress: () => {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -219,7 +220,7 @@ export default function ResourcesScreen() {
 
         <ThemedView style={[styles.disclaimer, { backgroundColor: colors.warning + '20', borderColor: colors.warning }]}>
           <ThemedText style={[styles.disclaimerText, { color: colors.text }]}>
-            This app is not a substitute for professional medical advice, diagnosis, or treatment. 
+            This app is not a substitute for professional medical advice, diagnosis, or treatment.
             If you're experiencing a mental health crisis, please contact emergency services or a mental health professional immediately.
           </ThemedText>
         </ThemedView>

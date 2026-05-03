@@ -1,17 +1,18 @@
-import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
-import { useRouter, usePathname } from 'expo-router';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors } from '@/constants/theme';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { View, StyleSheet } from 'react-native';
+import { Colors } from '@/constants/theme';
+import { useGlobalStore } from '@/hooks/zustend';
+import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
+import { usePathname, useRouter } from 'expo-router';
+import { StyleSheet, Switch, View } from 'react-native';
 
 export function CustomDrawerContent(props: any) {
   const router = useRouter();
   const pathname = usePathname();
-  const colorScheme = useColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path);
+  const setDarkMode = useGlobalStore((state) => state.setDarkMode);
 
   return (
     <DrawerContentScrollView {...props}>
@@ -43,6 +44,17 @@ export function CustomDrawerContent(props: any) {
           labelStyle={{ color: isActive('/(tabs)/notes') ? colors.tint : colors.text }}
           style={isActive('/(tabs)/notes') ? { backgroundColor: colors.card } : undefined}
         />
+        <View style={styles.darkModeToggleContainer}>
+          <IconSymbol name={darkMode ? "moon.stars.fill" : "sun.max.fill"} color={colors.icon} size={22} />
+          <Switch
+            value={darkMode}
+            onValueChange={setDarkMode}
+            thumbColor={darkMode ? colors.tint : colors.card}
+            trackColor={{ false: '#ccc', true: colors.tint }}
+            style={{ marginLeft: 12, marginRight: 8 }}
+            accessibilityLabel="Toggle dark mode"
+          />
+        </View>
       </View>
     </DrawerContentScrollView>
   );
@@ -51,5 +63,12 @@ export function CustomDrawerContent(props: any) {
 const styles = StyleSheet.create({
   drawerContent: {
     flex: 1,
+  },
+  darkModeToggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 24,
+    marginLeft: 8,
+    paddingVertical: 8,
   },
 });

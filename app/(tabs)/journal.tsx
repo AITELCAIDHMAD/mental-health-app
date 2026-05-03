@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, TextInput, Alert, Modal, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { storageService } from '@/utils/storage';
-import { getMoodEmoji } from '@/utils/moodAnalytics';
 import { Colors } from '@/constants/theme';
+import { useGlobalStore } from '@/hooks/zustend';
 import type { JournalEntry, MoodLevel } from '@/types';
+import { getMoodEmoji } from '@/utils/moodAnalytics';
+import { storageService } from '@/utils/storage';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
+import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 const MOODS: { level: MoodLevel; emoji: string }[] = [
   { level: 'great', emoji: '😊' },
@@ -23,8 +24,8 @@ const SUGGESTED_TAGS = [
 ];
 
 export default function JournalScreen() {
-  const colorScheme = useRNColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<JournalEntry[]>([]);

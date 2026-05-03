@@ -4,16 +4,16 @@ import React from 'react';
 import { HapticTab } from '@/components/haptic-tab';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useGlobalStore } from '@/hooks/zustend';
 
 // Updated icon names to ensure correct appearance per screen purpose.
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: colors.tint,
         headerShown: false,
         tabBarButton: HapticTab,
       }}>

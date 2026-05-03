@@ -1,16 +1,17 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Alert, Modal, TextInput, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
+import { useGlobalStore } from '@/hooks/zustend';
+import type { Note } from '@/types';
+import { storageService } from '@/utils/storage';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { storageService } from '@/utils/storage';
-import type { Note } from '@/types';
+import { useEffect, useState } from 'react';
+import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function NotesScreen() {
-  const colorScheme = useRNColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [modalVisible, setModalVisible] = useState(false);

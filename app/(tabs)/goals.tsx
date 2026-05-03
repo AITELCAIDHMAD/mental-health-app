@@ -1,16 +1,16 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Alert, Modal, TextInput, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
-import * as Haptics from 'expo-haptics';
-import { storageService } from '@/utils/storage';
+import { useGlobalStore } from '@/hooks/zustend';
 import type { Goal } from '@/types';
+import { storageService } from '@/utils/storage';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
+import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function GoalsScreen() {
-  const colorScheme = useRNColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
-
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
   const [goals, setGoals] = useState<Goal[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [title, setTitle] = useState('');

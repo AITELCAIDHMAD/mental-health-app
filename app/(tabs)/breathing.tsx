@@ -1,18 +1,19 @@
-import { useState, useEffect, useRef } from 'react';
-import { StyleSheet, ScrollView, TouchableOpacity, View, Modal, Animated, useColorScheme as useRNColorScheme } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BREATHING_EXERCISES, ANXIETY_TECHNIQUES } from '@/constants/data';
+import { ANXIETY_TECHNIQUES, BREATHING_EXERCISES } from '@/constants/data';
 import { Colors } from '@/constants/theme';
-import type { BreathingExercise, AnxietyTechnique } from '@/types';
+import { useGlobalStore } from '@/hooks/zustend';
+import type { AnxietyTechnique, BreathingExercise } from '@/types';
 import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 type BreathingPhase = 'inhale' | 'hold' | 'exhale' | 'rest';
 type TabType = 'breathing' | 'anxiety';
 
 export default function BreathingScreen() {
-  const colorScheme = useRNColorScheme();
-  const colors = Colors[colorScheme ?? 'light'];
+  const darkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[darkMode ? 'dark' : 'light'];
 
   const [selectedTab, setSelectedTab] = useState<TabType>('breathing');
   const [selectedExercise, setSelectedExercise] = useState<BreathingExercise | null>(null);
@@ -48,7 +49,7 @@ export default function BreathingScreen() {
 
   const getNextPhaseTime = (): number => {
     if (!selectedExercise) return 0;
-    
+
     switch (currentPhase) {
       case 'inhale':
         return selectedExercise.hold;
@@ -95,11 +96,11 @@ export default function BreathingScreen() {
 
   const animateCircle = () => {
     const toValue = currentPhase === 'inhale' ? 1.5 : currentPhase === 'exhale' ? 0.7 : 1;
-    const duration = currentPhase === 'inhale' 
-      ? (selectedExercise?.inhale || 4) * 1000 
-      : currentPhase === 'exhale' 
-      ? (selectedExercise?.exhale || 4) * 1000 
-      : 1000;
+    const duration = currentPhase === 'inhale'
+      ? (selectedExercise?.inhale || 4) * 1000
+      : currentPhase === 'exhale'
+        ? (selectedExercise?.exhale || 4) * 1000
+        : 1000;
 
     Animated.timing(scaleAnim, {
       toValue,
@@ -430,7 +431,7 @@ export default function BreathingScreen() {
               >
                 <ThemedText style={[styles.navButtonText, { color: colors.text }]}>← Previous</ThemedText>
               </TouchableOpacity>
-              
+
               {currentStep < (selectedTechnique?.steps.length || 0) - 1 ? (
                 <TouchableOpacity
                   style={[styles.navButton, { backgroundColor: colors.tint, borderColor: colors.tint }]}
