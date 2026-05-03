@@ -1,5 +1,5 @@
 import { Goal } from "@/types";
-import create from "zustand";
+import { create } from "zustand";
 
 // Example state for demonstration, adjust according to your app's needs
 type AppState = {
