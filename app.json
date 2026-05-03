@@ -34,6 +34,9 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "android": {
+      "package": "com.hmad424.calme"
     }
   }
 }
