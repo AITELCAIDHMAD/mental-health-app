@@ -8,6 +8,7 @@ import { calculateMoodStats, getLast7DaysMoodData, getMoodColor, getMoodEmoji, g
 import { storageService } from '@/utils/storage';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
+import { useNavigation } from 'expo-router'; // Added for navigation
 import { useEffect, useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -16,10 +17,10 @@ const MOODS: { level: MoodLevel; emoji: string; label: string }[] = [
   { level: 'good', emoji: '🙂', label: 'Good' },
   { level: 'okay', emoji: '😐', label: 'Okay' },
   { level: 'bad', emoji: '😞', label: 'Bad' },
-  { level: 'terrible', emoji: '😢', label: 'Terrible' },
 ];
 
 export default function HomeScreen() {
+  const navigation = useNavigation(); // For tab navigation
   const darkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[darkMode ? 'dark' : 'light'];
 
@@ -107,11 +108,25 @@ export default function HomeScreen() {
     );
   };
 
+  // Handlers for navigating to tabs when Quick Action buttons are pressed
+  const handleNavigateToTab = (tabName: string) => {
+    // tabName should match the tab "name" or route key in your tabs config
+    // e.g. 'breathe', 'journal', 'tips' - update as per your tab names
+    // For expo-router, basic usage is: navigation.navigate('(tabs)', { screen: tabName });
+    // Or navigation.navigate(tabName);
+    // Here we use navigation.navigate for a direct tab name
+    navigation.navigate(tabName as never);
+  };
+
   const last7Days = getLast7DaysMoodData(recentMoods);
   const maxMood = 5;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={{ flexGrow: 1 }}
+    // Ensure padding on bottom so icons/cards are shown fully
+    >
       <ThemedView style={styles.content}>
         <ThemedView style={styles.header}>
           <View>
@@ -149,7 +164,7 @@ export default function HomeScreen() {
                   key={level}
                   style={[
                     styles.moodButton,
-                    { backgroundColor: colors.card, borderColor: colors.border },
+                    { backgroundColor: colors.card, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
                     isSelected && {
                       backgroundColor: moodColor,
                       borderColor: moodColor,
@@ -158,18 +173,21 @@ export default function HomeScreen() {
                   ]}
                   onPress={() => handleMoodSelect(level)}
                 >
-                  <ThemedText style={styles.moodEmoji}>{emoji}</ThemedText>
-                  <ThemedText style={[
-                    styles.moodLabel,
-                    { color: colors.text },
-                    isSelected && styles.moodLabelSelected,
-                  ]}>
-                    {label}
-                  </ThemedText>
+                  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                    <ThemedText style={styles.moodEmoji}>{emoji}</ThemedText>
+                    <ThemedText style={[
+                      styles.moodLabel,
+                      { color: colors.text },
+                      isSelected && styles.moodLabelSelected,
+                    ]}>
+                      {label}
+                    </ThemedText>
+                  </View>
                 </TouchableOpacity>
               );
             })}
           </View>
+
         </ThemedView>
 
         {stats.totalEntries > 0 && (
@@ -246,17 +264,26 @@ export default function HomeScreen() {
             Quick Actions
           </ThemedText>
           <View style={styles.quickActions}>
-            <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.info }]}>
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: colors.info }]}
+              onPress={() => handleNavigateToTab('breathing')}
+            >
               <ThemedText style={styles.actionIcon}>🧘</ThemedText>
               <ThemedText style={styles.actionText}>Breathe</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.success }]}>
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: colors.success }]}
+              onPress={() => handleNavigateToTab('notes')}
+            >
               <ThemedText style={styles.actionIcon}>📝</ThemedText>
               <ThemedText style={styles.actionText}>Journal</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.warning }]}>
+            <TouchableOpacity
+              style={[styles.actionButton, { backgroundColor: colors.warning }]}
+              onPress={() => handleNavigateToTab('resources')}
+            >
               <ThemedText style={styles.actionIcon}>💡</ThemedText>
-              <ThemedText style={styles.actionText}>Tips</ThemedText>
+              <ThemedText style={styles.actionText}>Resources</ThemedText>
             </TouchableOpacity>
           </View>
         </ThemedView>
@@ -352,6 +379,8 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     paddingTop: 60,
+    paddingBottom: 40, // Added extra bottom padding so icons/cards can be fully visible
+    minHeight: '100%', // Ensures enough height on smaller screens so last cards are shown fully
   },
   header: {
     flexDirection: 'row',
@@ -384,10 +413,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 24,
     alignItems: 'center',
+    minHeight: 68, // Ensures icon & text have space
+    justifyContent: 'center', // Center icon vertically if text is short
   },
   affirmationIcon: {
-    fontSize: 32,
+    fontSize: 40, // Larger to ensure visibility
     marginBottom: 12,
+    lineHeight: 48, // Ensure icon doesn't get cut off
+    textAlign: 'center',
   },
   affirmationText: {
     fontSize: 16,
@@ -414,10 +447,14 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 2,
+    minHeight: 70, // Ensures enough space for icon & label
+    justifyContent: 'center',
   },
   moodEmoji: {
-    fontSize: 32,
+    fontSize: 36, // Larger icon for mood
     marginBottom: 8,
+    lineHeight: 44, // Avoid icon cutting
+    textAlign: 'center',
   },
   moodLabel: {
     fontSize: 12,
@@ -441,11 +478,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 8,
+    minWidth: 24,
   },
   barContainer: {
     flex: 1,
     width: '80%',
     justifyContent: 'flex-end',
+    minHeight: 50,
   },
   bar: {
     width: '100%',
@@ -467,6 +506,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
+    minHeight: 70,
+    justifyContent: 'center',
   },
   statValue: {
     fontSize: 24,
@@ -486,15 +527,22 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     alignItems: 'center',
+    minHeight: 72, // More room for icon
+    justifyContent: 'center',
+    overflow: 'visible', // Prevent clipping for large icons
   },
   actionIcon: {
-    fontSize: 32,
+    fontSize: 38, // Larger for better visibility
     marginBottom: 8,
+    lineHeight: 46,
+    textAlign: 'center',
+    overflow: 'visible', // Prevent icon cut-off
   },
   actionText: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '600',
+    textAlign: 'center',
   },
   modalContainer: {
     flex: 1,

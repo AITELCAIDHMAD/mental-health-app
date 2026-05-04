@@ -246,6 +246,10 @@ const styles = StyleSheet.create({
   affirmationIcon: {
     fontSize: 48,
     marginBottom: 12,
+    height: 56,
+    lineHeight: 56,
+    textAlign: 'center',
+    // Ensures emoji fits inside container, adjust height if needed
   },
   affirmationLabel: {
     fontSize: 14,
@@ -330,6 +334,10 @@ const styles = StyleSheet.create({
   },
   callIcon: {
     fontSize: 32,
+    height: 40,
+    width: 40,
+    lineHeight: 40,
+    textAlign: 'center',
   },
   section: {
     marginBottom: 32,
@@ -345,10 +353,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 12,
+    alignItems: 'center',
   },
   resourceIcon: {
     fontSize: 32,
     marginRight: 16,
+    height: 40,
+    width: 40,
+    textAlign: 'center',
+    lineHeight: 40,
   },
   resourceContent: {
     flex: 1,
@@ -373,10 +386,15 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 12,
+    alignItems: 'center',
   },
   tipIcon: {
     fontSize: 32,
     marginRight: 16,
+    height: 40,
+    width: 40,
+    textAlign: 'center',
+    lineHeight: 40,
   },
   tipContent: {
     flex: 1,

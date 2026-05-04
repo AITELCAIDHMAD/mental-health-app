@@ -311,7 +311,10 @@ export default function BreathingScreen() {
                 onPress={() => startTechnique(technique)}
               >
                 <View style={styles.techniqueHeader}>
-                  <ThemedText style={styles.techniqueIcon}>{technique.icon}</ThemedText>
+                  {/* Make the icon bigger, add spacing, no background */}
+                  <View style={{ justifyContent: 'center', alignItems: 'center', marginRight: 16 }}>
+                    <ThemedText style={{ fontSize: 40, lineHeight: 44 }}>{technique.icon}</ThemedText>
+                  </View>
                   <View style={styles.techniqueInfo}>
                     <ThemedText style={[styles.techniqueName, { color: colors.text }]}>
                       {technique.name}
@@ -331,6 +334,8 @@ export default function BreathingScreen() {
                 </View>
               </TouchableOpacity>
             ))}
+
+
           </>
         )}
       </ScrollView>
@@ -547,9 +552,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 12,
   },
+  // Fix: Wrapper for technique icon with fixed size, vertical/horizontal centering, and overflow hidden
+  techniqueIconWrapper: {
+    width: 48,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+    overflow: 'hidden',
+  },
   techniqueIcon: {
     fontSize: 40,
-    marginRight: 16,
+    textAlign: 'center',
+    lineHeight: 48, // Added to center icon vertically and avoid cutoff
   },
   techniqueInfo: {
     flex: 1,

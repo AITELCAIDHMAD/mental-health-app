@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { usePathname } from 'expo-router';
+import { SplashScreen, usePathname } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -29,9 +29,30 @@ function getHeaderTitle(pathname: string): string {
 }
 
 export default function RootLayout() {
+
+
+  SplashScreen.preventAutoHideAsync()
+
+  const hydrate = useGlobalStore((s) => s.hydrate)
+  const hasHydrated = useGlobalStore((s) => s._hasHydrated)
+  useEffect(() => {
+
+    const init = async () => {
+      await hydrate()
+      SplashScreen.hideAsync()
+    }
+    init()
+  }, [])
+
+
+
+
   const pathname = usePathname();
   const darkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[darkMode ? 'dark' : 'light'];
+
+
+
 
   // Onboarding modal state
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -60,6 +81,19 @@ export default function RootLayout() {
       // ignore write errors
     }
   };
+
+
+
+  useEffect(() => {
+    if (hasHydrated) {
+      SplashScreen.hideAsync()
+    }
+  }, [hasHydrated])
+
+  if (!hasHydrated) {
+    return null // splash stays visible
+  }
+
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

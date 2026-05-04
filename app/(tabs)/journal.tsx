@@ -241,13 +241,24 @@ export default function JournalScreen() {
             >
               <View style={styles.entryHeader}>
                 <View style={styles.entryHeaderLeft}>
-                  {entry.isGratitude && <ThemedText style={styles.gratitudeIcon}>🙏</ThemedText>}
-                  {entry.mood && <ThemedText style={styles.entryMoodEmoji}>{getMoodEmoji(entry.mood)}</ThemedText>}
-                  <ThemedText style={[styles.entryTitle, { color: colors.text }]} numberOfLines={1}>
+                  {entry.isGratitude && (
+                    <ThemedText style={styles.gratitudeIconContainer}>
+                      <ThemedText style={styles.gratitudeIcon}>🙏</ThemedText>
+                    </ThemedText>
+                  )}
+                  {entry.mood && (
+                    <ThemedText style={styles.entryMoodEmojiContainer}>
+                      <ThemedText style={styles.entryMoodEmoji}>{getMoodEmoji(entry.mood)}</ThemedText>
+                    </ThemedText>
+                  )}
+                  <ThemedText
+                    style={[styles.entryTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
                     {entry.title}
                   </ThemedText>
                 </View>
-                <TouchableOpacity onPress={() => toggleFavorite(entry)}>
+                <TouchableOpacity onPress={() => toggleFavorite(entry)} style={styles.favoriteIconButton}>
                   <ThemedText style={styles.favoriteIcon}>
                     {entry.isFavorite ? '⭐' : '☆'}
                   </ThemedText>
@@ -304,7 +315,7 @@ export default function JournalScreen() {
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.modalContent}>
+          <ScrollView style={styles.modalContent} contentContainerStyle={{ paddingBottom: 60 }}>
             <View style={styles.modalOptions}>
               <TouchableOpacity
                 style={[
@@ -353,7 +364,9 @@ export default function JournalScreen() {
                     setSelectedMood(level);
                   }}
                 >
-                  <ThemedText style={styles.moodEmoji}>{emoji}</ThemedText>
+                  <View style={styles.moodEmojiWrapper}>
+                    <ThemedText style={styles.moodEmoji}>{emoji}</ThemedText>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>
@@ -407,6 +420,7 @@ export default function JournalScreen() {
   );
 }
 
+// Additional styles to ensure icons/emojis are fully shown
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -484,28 +498,64 @@ const styles = StyleSheet.create({
   entryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center', // was 'flex-start', now centered for icon clipping
     marginBottom: 12,
+    minHeight: 36, // Ensure enough room for icons
   },
   entryHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
     gap: 8,
+    minHeight: 32, // Extra room for icons/emojis
+  },
+  gratitudeIconContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 24,
+    minHeight: 32,
+    marginRight: 2,
+    overflow: 'visible',
   },
   gratitudeIcon: {
-    fontSize: 20,
+    fontSize: 24,
+    // lineHeight can help for emojis: set to match fontSize
+    lineHeight: 28,
+    textAlignVertical: 'center',
+  },
+  entryMoodEmojiContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 24,
+    minHeight: 32,
+    marginRight: 2,
+    overflow: 'visible',
   },
   entryMoodEmoji: {
-    fontSize: 20,
+    fontSize: 24,
+    lineHeight: 28,
+    textAlignVertical: 'center',
   },
   entryTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     flex: 1,
+    minHeight: 30,
+  },
+  favoriteIconButton: {
+    minWidth: 40,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'visible',
+    paddingHorizontal: 2,
+    paddingVertical: 2,
   },
   favoriteIcon: {
-    fontSize: 24,
+    fontSize: 30,
+    lineHeight: 34,
+    textAlignVertical: 'center',
+    // By increasing font size and line height, we reduce clipping
   },
   entryPreview: {
     fontSize: 14,
@@ -589,14 +639,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginBottom: 16,
+    minHeight: 52, // make more vertical area for icons
   },
   moodButton: {
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'visible',
+  },
+  moodEmojiWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 34,
+    minHeight: 34,
   },
   moodEmoji: {
-    fontSize: 28,
+    fontSize: 32,
+    lineHeight: 36,
+    textAlign: 'center',
+    textAlignVertical: 'center',
   },
   titleInput: {
     fontSize: 16,

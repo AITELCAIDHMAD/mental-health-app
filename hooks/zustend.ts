@@ -1,7 +1,8 @@
 import { Goal, Note } from "@/types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import { create } from "zustand";
 
-// Example state for demonstration, adjust according to your app's needs
 type AppState = {
   darkMode: boolean;
   setDarkMode: (darkMode: boolean) => void;
@@ -13,17 +14,73 @@ type AppState = {
   // Notes
   listNotes: Note[];
   setListNotes: (listNotes: Note[]) => void;
+
+  // Hydration status
+  _hasHydrated: boolean;
+  setHasHydrated: (hasHydrated: boolean) => void;
+
+  // Manual persistence functions
+  hydrate: () => Promise<void>;
+  persistState: () => Promise<void>;
 };
+
+const STORAGE_KEY = "app-storage";
 
 export const useGlobalStore = create<AppState>((set, get) => ({
   darkMode: false,
-  setDarkMode: (darkMode: boolean) => set({ darkMode }),
+  setDarkMode: (darkMode: boolean) => {
+    set({ darkMode });
+    get().persistState();
+  },
 
-  // Goals
   listGoals: [],
-  setListGoals: (listGoals: Goal[]) => set({ listGoals }),
+  setListGoals: (listGoals: Goal[]) => {
+    set({ listGoals });
+    get().persistState();
+  },
 
-  // Notes
   listNotes: [],
-  setListNotes: (listNotes: Note[]) => set({ listNotes }),
+  setListNotes: (listNotes: Note[]) => {
+    set({ listNotes });
+    get().persistState();
+  },
+
+  _hasHydrated: false,
+  setHasHydrated: (hasHydrated: boolean) => set({ _hasHydrated: hasHydrated }),
+
+  hydrate: async () => {
+    try {
+      let raw: string | null = null;
+      if (Platform.OS === "web") {
+        raw = localStorage.getItem(STORAGE_KEY);
+      } else {
+        raw = await AsyncStorage.getItem(STORAGE_KEY);
+      }
+      if (raw) {
+        const data = JSON.parse(raw);
+        set({
+          darkMode: typeof data.darkMode === "boolean" ? data.darkMode : false,
+          listGoals: Array.isArray(data.listGoals) ? data.listGoals : [],
+          listNotes: Array.isArray(data.listNotes) ? data.listNotes : [],
+        });
+      }
+    } catch (e) {
+      console.error("Failed to hydrate store", e);
+    }
+    set({ _hasHydrated: true });
+  },
+
+  persistState: async () => {
+    try {
+      const { darkMode, listGoals, listNotes } = get();
+      const data = JSON.stringify({ darkMode, listGoals, listNotes });
+      if (Platform.OS === "web") {
+        localStorage.setItem(STORAGE_KEY, data);
+      } else {
+        await AsyncStorage.setItem(STORAGE_KEY, data);
+      }
+    } catch (e) {
+      console.error("Failed to persist state", e);
+    }
+  },
 }));

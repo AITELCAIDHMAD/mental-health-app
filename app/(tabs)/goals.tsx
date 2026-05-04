@@ -1,117 +1,151 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Confirmation } from '@/components/ui/confirmation';
 import { Colors } from '@/constants/theme';
 import { useGlobalStore } from '@/hooks/zustend';
 import type { Goal } from '@/types';
 import Entypo from '@expo/vector-icons/Entypo';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-
 import * as Haptics from 'expo-haptics';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
+type EditingState = { mode: 'add' } | { mode: 'edit', goal: Goal } | null;
+
 export default function GoalsScreen() {
-
-  const listGoals = useGlobalStore((state) => state.listGoals);
-  const setListGoals = useGlobalStore((state) => state.setListGoals);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
-
+  const listGoals = useGlobalStore(state => state.listGoals);
+  const setListGoals = useGlobalStore(state => state.setListGoals);
   const isDarkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[isDarkMode ? 'dark' : 'light'];
 
+  // Modal/form state
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingState, setEditingState] = useState<EditingState>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const descriptionRef = useRef<TextInput>(null);
 
+  // Modal open/close handlers
   const openAddModal = useCallback(() => {
-    setEditingGoal(null);
+    setEditingState({ mode: 'add' });
     setTitle('');
     setDescription('');
     setModalVisible(true);
   }, []);
 
   const openEditModal = useCallback((goal: Goal) => {
-    setEditingGoal(goal);
+    setEditingState({ mode: 'edit', goal });
     setTitle(goal.title);
     setDescription(goal.description || '');
     setModalVisible(true);
   }, []);
 
-  // Save (add or edit) goal using local state as source of truth
-  const saveGoal = useCallback(() => {
-    if (!title.trim()) {
+  const closeModal = useCallback(() => {
+    setModalVisible(false);
+    setEditingState(null);
+    setTitle('');
+    setDescription('');
+  }, []);
+
+  // Save (add/edit) handler
+  const handleSave = useCallback(() => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
       Alert.alert('Error', 'Please enter a goal title');
       return;
     }
-    let updatedGoals: Goal[];
-    let newGoal: Goal;
-    if (editingGoal) {
-      newGoal = {
-        ...editingGoal,
-        title: title.trim(),
-        description: description.trim() || undefined,
+
+    if (editingState?.mode === 'edit') {
+      const updatedGoal: Goal = {
+        ...editingState.goal,
+        title: trimmedTitle,
+        description: description.trim() ? description.trim() : undefined,
       };
-      updatedGoals = listGoals.map(g => g.id === editingGoal.id ? newGoal : g);
+
+      const updatedGoals = listGoals.map(g =>
+        g.id === updatedGoal.id ? updatedGoal : g
+      );
+      setListGoals(updatedGoals.sort((a, b) => b.createdAt - a.createdAt));
     } else {
-      newGoal = {
+      const newGoal: Goal = {
         id: Date.now().toString(),
-        title: title.trim(),
-        description: description.trim() || undefined,
+        title: trimmedTitle,
+        description: description.trim() ? description.trim() : undefined,
         completed: false,
         createdAt: Date.now(),
       };
-      updatedGoals = [newGoal, ...listGoals];
-    }
-    setListGoals(updatedGoals.sort((a, b) => b.createdAt - a.createdAt));
-    setModalVisible(false);
-    setTitle('');
-    setDescription('');
-    setEditingGoal(null);
-    Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
-  }, [title, description, editingGoal, listGoals]);
 
-  // Mark goal complete/incomplete with only local state
-  const toggleGoalComplete = useCallback((goal: Goal) => {
-    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setListGoals([{ ...newGoal }, ...listGoals].sort((a, b) => b.createdAt - a.createdAt));
+    }
+
+    setTimeout(() => {
+      Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+    }, 150);
+
+    closeModal();
+  }, [title, description, editingState, listGoals, setListGoals, closeModal]);
+
+  // Complete/incomplete toggle
+  const handleToggleComplete = useCallback((goal: Goal) => {
     const updatedGoal: Goal = {
       ...goal,
       completed: !goal.completed,
       completedAt: !goal.completed ? Date.now() : undefined,
     };
-    const newGoals = listGoals.map(g => g.id === goal.id ? updatedGoal : g);
-    setListGoals(newGoals.sort((a, b) => b.createdAt - a.createdAt));
-  }, [listGoals]);
+    setListGoals(
+      listGoals
+        .map(g => (g.id === updatedGoal.id ? updatedGoal : g))
+        .sort((a, b) => b.createdAt - a.createdAt)
+    );
 
-  // Delete a goal with only local state
-  const deleteGoal = useCallback((goalId: string) => {
-    Confirmation({
-      title: 'Delete Goal',
-      message: 'Are you sure you want to delete this goal?',
-      onConfirm: () => {
-        setListGoals(listGoals.filter(g => g.id !== goalId).sort((a, b) => b.createdAt - a.createdAt));
-        Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
-      },
-      onCancel: () => { },
-    });
-  }, [editingGoal]);
+    setTimeout(() => {
+      Haptics?.impactAsync?.(Haptics.ImpactFeedbackStyle.Medium);
+    }, 75);
+  }, [listGoals, setListGoals]);
+
+  // Delete with confirmation (not via outside helper)
+  const handleDelete = useCallback((goalId: string) => {
+    Alert.alert(
+      'Delete Goal',
+      'Are you sure you want to delete this goal?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setListGoals(
+              listGoals
+                .filter(g => g.id !== goalId)
+                .sort((a, b) => b.createdAt - a.createdAt)
+            );
+            setTimeout(() => {
+              Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+            }, 150);
+          },
+        },
+      ]
+    );
+  }, [listGoals, setListGoals]);
 
   const activeGoals = listGoals.filter(g => !g.completed);
   const completedGoals = listGoals.filter(g => g.completed);
 
   return (
     <ThemedView style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Floating action button */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: colors.tint }]}
         onPress={openAddModal}
+        accessibilityRole="button"
+        accessibilityLabel="Add new goal"
       >
         <ThemedText style={styles.fabText}>
-          <Entypo name="plus" size={24} color="white" />
+          <Entypo name="plus" size={24} color="#fff" />
         </ThemedText>
-
       </TouchableOpacity>
 
-      <ScrollView style={styles.contentWithFab}>
+      {/* Goals list */}
+      <ScrollView style={styles.contentWithFab} keyboardShouldPersistTaps="handled">
         {activeGoals.length === 0 && completedGoals.length === 0 && (
           <ThemedView style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <ThemedText style={styles.emptyStateIcon}>🎯</ThemedText>
@@ -126,15 +160,18 @@ export default function GoalsScreen() {
             <ThemedText type="subtitle" style={styles.sectionTitle}>
               Active Goals ({activeGoals.length})
             </ThemedText>
-            {activeGoals.map((goal) => (
+            {activeGoals.map(goal => (
               <View
                 key={goal.id}
                 style={[styles.goalCard, { backgroundColor: colors.card, borderColor: colors.border }]}
               >
+                {/* Checkbox */}
                 <TouchableOpacity
                   style={styles.checkbox}
-                  onPress={() => toggleGoalComplete(goal)}
+                  onPress={() => handleToggleComplete(goal)}
                   hitSlop={8}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: goal.completed }}
                 >
                   <View style={[styles.checkboxInner, { borderColor: colors.tint }]}>
                     {goal.completed && (
@@ -142,30 +179,32 @@ export default function GoalsScreen() {
                     )}
                   </View>
                 </TouchableOpacity>
+                {/* Content */}
                 <TouchableOpacity
                   style={styles.goalContent}
-                  activeOpacity={0.7}
-                  onLongPress={() => openEditModal(goal)}
+                  activeOpacity={0.8}
                   onPress={() => openEditModal(goal)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit goal ${goal.title}`}
                 >
                   <ThemedText style={[styles.goalTitle, { color: colors.text }]}>
                     {goal.title}
                   </ThemedText>
-                  {goal.description && (
+                  {goal.description ? (
                     <ThemedText style={[styles.goalDescription, { color: colors.icon }]}>
                       {goal.description}
                     </ThemedText>
-                  )}
+                  ) : null}
                 </TouchableOpacity>
+                {/* Delete */}
                 <TouchableOpacity
                   style={styles.deleteButton}
-                  onPress={() => deleteGoal(goal.id)}
+                  onPress={() => handleDelete(goal.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete goal ${goal.title}`}
                 >
-                  <MaterialCommunityIcons
-                    name="trash-can-outline"
-                    size={20}
-                    color="#F44336"
-                  />
+                  <MaterialCommunityIcons name="trash-can-outline" size={20} color="#F44336" />
                 </TouchableOpacity>
               </View>
             ))}
@@ -177,44 +216,53 @@ export default function GoalsScreen() {
             <ThemedText type="subtitle" style={styles.sectionTitle}>
               Completed Goals ({completedGoals.length})
             </ThemedText>
-            {completedGoals.map((goal) => (
+            {completedGoals.map(goal => (
               <View
                 key={goal.id}
-                style={[styles.goalCard, styles.goalCardCompleted, { backgroundColor: colors.card, borderColor: colors.border }]}
+                style={[
+                  styles.goalCard,
+                  styles.goalCardCompleted,
+                  { backgroundColor: colors.card, borderColor: colors.border }
+                ]}
               >
+                {/* Checkbox */}
                 <TouchableOpacity
                   style={styles.checkbox}
-                  onPress={() => toggleGoalComplete(goal)}
+                  onPress={() => handleToggleComplete(goal)}
                   hitSlop={8}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: goal.completed }}
                 >
                   <View style={[styles.checkboxInner, { borderColor: colors.success }]}>
                     <View style={[styles.checkboxFilled, { backgroundColor: colors.success }]} />
                   </View>
                 </TouchableOpacity>
+                {/* Content */}
                 <TouchableOpacity
                   style={styles.goalContent}
-                  activeOpacity={0.7}
-                  onLongPress={() => openEditModal(goal)}
+                  activeOpacity={0.8}
                   onPress={() => openEditModal(goal)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit goal ${goal.title}`}
                 >
                   <ThemedText style={[styles.goalTitle, styles.goalTitleCompleted, { color: colors.icon }]}>
                     {goal.title}
                   </ThemedText>
-                  {goal.description && (
+                  {goal.description ? (
                     <ThemedText style={[styles.goalDescription, { color: colors.icon }]}>
                       {goal.description}
                     </ThemedText>
-                  )}
+                  ) : null}
                 </TouchableOpacity>
+                {/* Delete */}
                 <TouchableOpacity
                   style={styles.deleteButton}
-                  onPress={() => deleteGoal(goal.id)}
+                  onPress={() => handleDelete(goal.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete goal ${goal.title}`}
                 >
-                  <MaterialCommunityIcons
-                    name="trash-can-outline"
-                    size={20}
-                    color="#F44336"
-                  />
+                  <MaterialCommunityIcons name="trash-can-outline" size={20} color="#F44336" />
                 </TouchableOpacity>
               </View>
             ))}
@@ -222,44 +270,59 @@ export default function GoalsScreen() {
         )}
       </ScrollView>
 
+      {/* Modal for adding/editing */}
       <Modal
         visible={modalVisible}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setModalVisible(false)}
+        onRequestClose={closeModal}
       >
         <ThemedView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
           <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity onPress={() => setModalVisible(false)}>
+            <TouchableOpacity onPress={closeModal}>
               <ThemedText style={[styles.modalCancelButton, { color: colors.icon }]}>Cancel</ThemedText>
             </TouchableOpacity>
             <ThemedText type="subtitle">
-              {editingGoal ? 'Edit Goal' : 'New Goal'}
+              {editingState?.mode === 'edit' ? 'Edit Goal' : 'New Goal'}
             </ThemedText>
-            <TouchableOpacity onPress={saveGoal}>
+            <TouchableOpacity onPress={handleSave}>
               <ThemedText style={[styles.modalSaveButton, { color: colors.tint }]}>Save</ThemedText>
             </TouchableOpacity>
           </View>
-
           <ScrollView style={styles.modalContent} keyboardShouldPersistTaps="handled">
-            <ThemedText style={[styles.label, { color: colors.text }]}>Title *</ThemedText>
+            <ThemedText style={[styles.label, { color: colors.text }]}>
+              Title *
+            </ThemedText>
             <TextInput
-              style={[styles.input, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
+              style={[
+                styles.input,
+                { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }
+              ]}
               value={title}
               onChangeText={setTitle}
               placeholder="What do you want to achieve?"
               placeholderTextColor={colors.icon}
+              returnKeyType="next"
+              onSubmitEditing={() => descriptionRef.current?.focus()}
+              autoFocus
             />
-
-            <ThemedText style={[styles.label, { color: colors.text }]}>Description (Optional)</ThemedText>
+            <ThemedText style={[styles.label, { color: colors.text }]}>
+              Description (Optional)
+            </ThemedText>
             <TextInput
-              style={[styles.input, styles.textArea, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
+              ref={descriptionRef}
+              style={[
+                styles.input,
+                styles.textArea,
+                { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }
+              ]}
               value={description}
               onChangeText={setDescription}
               placeholder="Add more details about your goal..."
               placeholderTextColor={colors.icon}
               multiline
               numberOfLines={4}
+              returnKeyType="done"
             />
           </ScrollView>
         </ThemedView>
@@ -306,8 +369,10 @@ const styles = StyleSheet.create({
     marginTop: 40,
   },
   emptyStateIcon: {
+    marginTop: 40,
     fontSize: 48,
     marginBottom: 16,
+    lineHeight: 72,
   },
   emptyStateText: {
     fontSize: 16,

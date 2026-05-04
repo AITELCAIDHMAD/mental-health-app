@@ -231,10 +231,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     marginTop: 40,
+    minHeight: 200,
   },
   emptyStateIcon: {
     fontSize: 48,
     marginBottom: 16,
+    lineHeight: 72,
   },
   emptyStateText: {
     fontSize: 16,
