@@ -647,16 +647,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   breathingCircleContainer: {
-    width: 250,
-    height: 250,
+    width: 300,
+    height: 300,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 40,
+    overflow: 'visible',
   },
   breathingCircle: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: 250,
+    height: 250,
+    borderRadius: 125,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -664,26 +665,28 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+    overflow: 'visible',
   },
-  // --- ADDED: Row layout for phase text & counter ---
+  // --- Column layout for phase text & counter ---
   circleTextCounterRow: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16, // add some space between phase label and countdown
+    gap: 8,
   },
   // ---------------------------------------------------
   phaseText: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#fff',
-    // marginBottom removed to avoid overlap in row
     marginBottom: 0,
   },
   countdownText: {
     fontSize: 48,
     fontWeight: 'bold',
     color: '#fff',
+    marginTop: 8,
+    zIndex: 10,
   },
   instructionText: {
     fontSize: 16,
