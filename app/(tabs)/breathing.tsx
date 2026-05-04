@@ -682,11 +682,9 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   countdownText: {
-    fontSize: 48,
+    fontSize: 25,
     fontWeight: 'bold',
     color: '#fff',
-    marginTop: 8,
-    zIndex: 10,
   },
   instructionText: {
     fontSize: 16,
