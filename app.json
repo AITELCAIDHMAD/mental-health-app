@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.hmad424.calme"
+      "bundleIdentifier": "calme.lafloryal.com"
     },
     "web": {
       "output": "static",
@@ -36,7 +36,7 @@
       "reactCompiler": true
     },
     "android": {
-      "package": "com.hmad424.calme"
+      "package": "calme.lafloryal.com"
     }
   }
 }

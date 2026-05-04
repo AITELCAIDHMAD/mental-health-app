@@ -284,11 +284,12 @@ export default function BreathingScreen() {
                       {exercise.description}
                     </ThemedText>
                     <View style={styles.exerciseDetails}>
-                      <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
-                        ⏱️ {Math.floor(exercise.duration / 60)} min
+                      {/* Make the icons for counter larger and vertically centered; allow icon to show fully */}
+                      <ThemedText style={[styles.exerciseDetail, styles.detailIconLarge, { color: colors.icon }]}>
+                        <TextWithCenteredIcon icon="⏱️" text={`${Math.floor(exercise.duration / 60)} min`} />
                       </ThemedText>
-                      <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
-                        🔄 {exercise.cycles} cycles
+                      <ThemedText style={[styles.exerciseDetail, styles.detailIconLarge, { color: colors.icon }]}>
+                        <TextWithCenteredIcon icon="🔄" text={`${exercise.cycles} cycles`} />
                       </ThemedText>
                       <ThemedText style={[styles.exerciseDetail, { color: colors.icon }]}>
                         {exercise.inhale}-{exercise.hold}-{exercise.exhale}
@@ -311,9 +312,9 @@ export default function BreathingScreen() {
                 onPress={() => startTechnique(technique)}
               >
                 <View style={styles.techniqueHeader}>
-                  {/* Make the icon bigger, add spacing, no background */}
-                  <View style={{ justifyContent: 'center', alignItems: 'center', marginRight: 16 }}>
-                    <ThemedText style={{ fontSize: 40, lineHeight: 44 }}>{technique.icon}</ThemedText>
+                  {/* Proper wrapper for the icon */}
+                  <View style={styles.techniqueIconWrapper}>
+                    <ThemedText style={styles.techniqueIcon}>{technique.icon}</ThemedText>
                   </View>
                   <View style={styles.techniqueInfo}>
                     <ThemedText style={[styles.techniqueName, { color: colors.text }]}>
@@ -334,7 +335,6 @@ export default function BreathingScreen() {
                 </View>
               </TouchableOpacity>
             ))}
-
 
           </>
         )}
@@ -362,6 +362,7 @@ export default function BreathingScreen() {
               </ThemedText>
             </View>
 
+            {/* ----------- FIX: Stack phase text and counter horizontally, properly centered --------- */}
             <View style={styles.breathingCircleContainer}>
               <Animated.View
                 style={[
@@ -372,10 +373,13 @@ export default function BreathingScreen() {
                   },
                 ]}
               >
-                <ThemedText style={styles.phaseText}>{getPhaseText()}</ThemedText>
-                <ThemedText style={styles.countdownText}>{countdown}</ThemedText>
+                <View style={styles.circleTextCounterRow}>
+                  <ThemedText style={styles.phaseText}>{getPhaseText()}</ThemedText>
+                  <ThemedText style={styles.countdownText}>{countdown}</ThemedText>
+                </View>
               </Animated.View>
             </View>
+            {/* --------------------------------------------------------------------------------------- */}
 
             <ThemedText style={[styles.instructionText, { color: colors.icon }]}>
               Follow the circle as it expands and contracts
@@ -460,6 +464,18 @@ export default function BreathingScreen() {
   );
 }
 
+// Helper component to render a large icon properly centered with the text (for counters)
+import { Text } from 'react-native';
+function TextWithCenteredIcon({ icon, text }: { icon: string, text: string }) {
+  // Give icon a larger font size and vertical centering
+  return (
+    <Text style={{ fontSize: 19, textAlignVertical: 'center' }}>
+      <Text style={{ fontSize: 21 }}>{icon} </Text>
+      {text}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -537,9 +553,14 @@ const styles = StyleSheet.create({
   exerciseDetails: {
     flexDirection: 'row',
     gap: 16,
+    alignItems: 'center', // ensure vertical centering of icons/text
   },
   exerciseDetail: {
     fontSize: 14,
+  },
+  detailIconLarge: {
+    // Enlarge the emoji/icon and provide height
+    minHeight: 28,
   },
   techniqueCard: {
     padding: 20,
@@ -552,7 +573,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 12,
   },
-  // Fix: Wrapper for technique icon with fixed size, vertical/horizontal centering, and overflow hidden
   techniqueIconWrapper: {
     width: 48,
     height: 48,
@@ -564,7 +584,7 @@ const styles = StyleSheet.create({
   techniqueIcon: {
     fontSize: 40,
     textAlign: 'center',
-    lineHeight: 48, // Added to center icon vertically and avoid cutoff
+    lineHeight: 48,
   },
   techniqueInfo: {
     flex: 1,
@@ -617,9 +637,14 @@ const styles = StyleSheet.create({
   },
   cycleCounter: {
     marginBottom: 40,
+    alignItems: 'center',
   },
   cycleText: {
     fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 24,
+    fontWeight: '600',
+    marginTop: 10,
   },
   breathingCircleContainer: {
     width: 250,
@@ -640,11 +665,20 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
+  // --- ADDED: Row layout for phase text & counter ---
+  circleTextCounterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16, // add some space between phase label and countdown
+  },
+  // ---------------------------------------------------
   phaseText: {
     fontSize: 28,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 8,
+    // marginBottom removed to avoid overlap in row
+    marginBottom: 0,
   },
   countdownText: {
     fontSize: 48,

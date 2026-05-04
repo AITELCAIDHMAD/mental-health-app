@@ -31,7 +31,11 @@ function getHeaderTitle(pathname: string): string {
 export default function RootLayout() {
 
 
-  SplashScreen.preventAutoHideAsync()
+  try {
+    SplashScreen.preventAutoHideAsync()
+  } catch (e) {
+    console.error(e)
+  }
 
   const hydrate = useGlobalStore((s) => s.hydrate)
   const hasHydrated = useGlobalStore((s) => s._hasHydrated)
@@ -39,7 +43,11 @@ export default function RootLayout() {
 
     const init = async () => {
       await hydrate()
-      SplashScreen.hideAsync()
+      try {
+        SplashScreen.hideAsync()
+      } catch (e) {
+        console.error(e)
+      }
     }
     init()
   }, [])
@@ -86,7 +94,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (hasHydrated) {
-      SplashScreen.hideAsync()
+      try {
+        SplashScreen.hideAsync()
+      } catch (e) {
+        console.error(e)
+      }
     }
   }, [hasHydrated])
 
