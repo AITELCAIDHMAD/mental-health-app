@@ -1,115 +1,111 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Confirmation } from '@/components/ui/confirmation';
 import { Colors } from '@/constants/theme';
 import { useGlobalStore } from '@/hooks/zustend';
 import type { Note } from '@/types';
-import { storageService } from '@/utils/storage';
+import Entypo from '@expo/vector-icons/Entypo';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 export default function NotesScreen() {
-  const darkMode = useGlobalStore((state) => state.darkMode);
-  const colors = Colors[darkMode ? 'dark' : 'light'];
-
-  const [notes, setNotes] = useState<Note[]>([]);
+  const listNotes: Note[] = useGlobalStore((state) => state.listNotes);
+  const setListNotes = useGlobalStore((state) => state.setListNotes);
   const [modalVisible, setModalVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [editingNote, setEditingNote] = useState<Note | null>(null);
 
-  const loadNotes = useCallback(async () => {
-    try {
-      const savedNotes = await storageService.getNotes();
-      setNotes((savedNotes ?? []).sort((a, b) => b.updatedAt - a.updatedAt));
-    } catch (e) {
-      setNotes([]);
-    }
-  }, []);
+  const isDarkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[isDarkMode ? 'dark' : 'light'];
 
-  useEffect(() => {
-    loadNotes();
-  }, [loadNotes]);
-
-  const openAddModal = () => {
+  const openAddModal = useCallback(() => {
     setEditingNote(null);
     setTitle('');
     setContent('');
     setModalVisible(true);
-  };
+  }, []);
 
-  const openEditModal = (note: Note) => {
+  const openEditModal = useCallback((note: Note) => {
     setEditingNote(note);
     setTitle(note.title);
-    setContent(note.content);
+    setContent(note.content || '');
     setModalVisible(true);
-  };
+  }, []);
 
-  const saveNote = async () => {
+  // Save (add or edit) note using local state as source of truth
+  const saveNote = useCallback(() => {
     if (!title.trim() && !content.trim()) {
       Alert.alert('Error', 'Please enter a title or content');
       return;
     }
-
+    let updatedNotes: Note[];
+    let newNote: Note;
     const now = Date.now();
-
-    const note: Note = {
-      id: editingNote?.id || now.toString(),
-      title: title.trim() || 'Untitled Note',
-      content: content.trim(),
-      createdAt: editingNote?.createdAt || now,
-      updatedAt: now,
-    };
-
-    try {
-      await storageService.saveNote(note);
-      setModalVisible(false);
-      setTitle('');
-      setContent('');
-      setEditingNote(null);
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      loadNotes();
-    } catch (error) {
-      Alert.alert('Error', 'Failed to save note. Please try again.');
+    if (editingNote) {
+      newNote = {
+        ...editingNote,
+        title: title.trim() || 'Untitled Note',
+        content: content.trim(),
+        updatedAt: now,
+      };
+      updatedNotes = listNotes.map(n => n.id === editingNote.id ? newNote : n);
+    } else {
+      newNote = {
+        id: now.toString(),
+        title: title.trim() || 'Untitled Note',
+        content: content.trim(),
+        createdAt: now,
+        updatedAt: now,
+      };
+      updatedNotes = [newNote, ...listNotes];
     }
-  };
+    setListNotes(updatedNotes.sort((a, b) => b.updatedAt - a.updatedAt));
+    setModalVisible(false);
+    setTitle('');
+    setContent('');
+    setEditingNote(null);
+    Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+  }, [title, content, editingNote, listNotes]);
 
-  const deleteNote = (noteId: string) => {
-    Alert.alert(
-      'Delete Note',
-      'Are you sure you want to delete this note?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await storageService.deleteNote(noteId);
-              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              loadNotes();
-            } catch (error) {
-              Alert.alert('Error', 'Failed to delete note. Please try again.');
-            }
-          },
-        },
-      ]
-    );
-  };
+  // Delete a note with only local state
+  const deleteNote = useCallback((noteId: string) => {
+    Confirmation({
+      title: 'Delete Note',
+      message: 'Are you sure you want to delete this note?',
+      onConfirm: () => {
+        setListNotes(listNotes.filter(n => n.id !== noteId).sort((a, b) => b.updatedAt - a.updatedAt));
+        Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+      },
+      onCancel: () => { },
+    });
+  }, [listNotes]);
 
   return (
     <ThemedView style={[styles.container, { backgroundColor: colors.background }]}>
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: colors.tint }]}
         onPress={openAddModal}
-        accessibilityLabel="Add Note"
       >
-        <ThemedText style={styles.fabText}>+</ThemedText>
+        <ThemedText style={styles.fabText}>
+          <Entypo name="plus" size={24} color="white" />
+        </ThemedText>
       </TouchableOpacity>
-
       <ScrollView style={styles.contentWithFab} keyboardShouldPersistTaps="handled">
-        {notes.length === 0 && (
+        {listNotes.length === 0 && (
           <ThemedView style={[styles.emptyState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <ThemedText style={styles.emptyStateIcon}>📝</ThemedText>
             <ThemedText style={[styles.emptyStateText, { color: colors.icon }]}>
@@ -117,13 +113,11 @@ export default function NotesScreen() {
             </ThemedText>
           </ThemedView>
         )}
-
-        {notes.map((note) => (
+        {listNotes.map((note) => (
           <TouchableOpacity
             key={note.id}
             style={[styles.noteCard, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => openEditModal(note)}
-            accessibilityLabel={`Edit note: ${note.title}`}
           >
             <View style={styles.noteHeader}>
               <ThemedText style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
@@ -132,9 +126,10 @@ export default function NotesScreen() {
               <TouchableOpacity
                 style={styles.deleteButton}
                 onPress={() => deleteNote(note.id)}
-                accessibilityLabel={`Delete note: ${note.title}`}
               >
-                <ThemedText style={styles.deleteButtonText}>🗑️</ThemedText>
+                <ThemedText style={styles.deleteButtonText}>
+                  <MaterialCommunityIcons name="trash-can-outline" size={20} color="#F44336" />
+                </ThemedText>
               </TouchableOpacity>
             </View>
             {Boolean(note.content) && (
@@ -161,13 +156,13 @@ export default function NotesScreen() {
         >
           <ThemedView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-              <TouchableOpacity onPress={() => setModalVisible(false)} accessibilityLabel="Cancel note edit">
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <ThemedText style={[styles.modalCancelButton, { color: colors.icon }]}>Cancel</ThemedText>
               </TouchableOpacity>
               <ThemedText type="subtitle">
                 {editingNote ? 'Edit Note' : 'New Note'}
               </ThemedText>
-              <TouchableOpacity onPress={saveNote} accessibilityLabel="Save note">
+              <TouchableOpacity onPress={saveNote}>
                 <ThemedText style={[styles.modalSaveButton, { color: colors.tint }]}>Save</ThemedText>
               </TouchableOpacity>
             </View>
@@ -181,9 +176,7 @@ export default function NotesScreen() {
                 placeholder="Note title..."
                 placeholderTextColor={colors.icon}
                 autoFocus={modalVisible}
-                accessibilityLabel="Note title input"
               />
-
               <ThemedText style={[styles.label, { color: colors.text }]}>Content</ThemedText>
               <TextInput
                 style={[styles.input, styles.textArea, { backgroundColor: colors.card, color: colors.text, borderColor: colors.border }]}
@@ -193,7 +186,6 @@ export default function NotesScreen() {
                 placeholderTextColor={colors.icon}
                 multiline
                 numberOfLines={10}
-                accessibilityLabel="Note content input"
               />
             </ScrollView>
           </ThemedView>

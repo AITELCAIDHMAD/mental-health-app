@@ -1,16 +1,18 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Confirmation } from '@/components/ui/confirmation';
 import { Colors } from '@/constants/theme';
 import { useGlobalStore } from '@/hooks/zustend';
 import type { Goal } from '@/types';
-import { storageService } from '@/utils/storage';
+import Entypo from '@expo/vector-icons/Entypo';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function GoalsScreen() {
-  const darkMode = useGlobalStore((state) => state.darkMode);
-  const colors = Colors[darkMode ? 'dark' : 'light'];
+
   const listGoals = useGlobalStore((state) => state.listGoals);
   const setListGoals = useGlobalStore((state) => state.setListGoals);
   const [modalVisible, setModalVisible] = useState(false);
@@ -18,22 +20,10 @@ export default function GoalsScreen() {
   const [description, setDescription] = useState('');
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
-  // Always reload from storage on mount.
-  useEffect(() => {
-    loadGoals();
-  }, []);
+  const isDarkMode = useGlobalStore((state) => state.darkMode);
+  const colors = Colors[isDarkMode ? 'dark' : 'light'];
 
-  // Reload goals from storage and update global store.
-  const loadGoals = useCallback(async () => {
-    try {
-      const savedGoals = await storageService.getGoals();
-      setListGoals(savedGoals.sort((a, b) => b.createdAt - a.createdAt));
-    } catch (_) {
-      setListGoals([]);
-    }
-  }, [setListGoals]);
 
-  // Modal to add new goal
   const openAddModal = useCallback(() => {
     setEditingGoal(null);
     setTitle('');
@@ -41,7 +31,6 @@ export default function GoalsScreen() {
     setModalVisible(true);
   }, []);
 
-  // Modal to edit an existing goal
   const openEditModal = useCallback((goal: Goal) => {
     setEditingGoal(goal);
     setTitle(goal.title);
@@ -49,91 +38,63 @@ export default function GoalsScreen() {
     setModalVisible(true);
   }, []);
 
-  // Save (add or edit) goal locally and to storage.
-  const saveGoal = useCallback(async () => {
+  // Save (add or edit) goal using local state as source of truth
+  const saveGoal = useCallback(() => {
     if (!title.trim()) {
       Alert.alert('Error', 'Please enter a goal title');
       return;
     }
-    try {
-      // If editing, replace in storage. If new, add.
-      let updatedGoals: Goal[];
-      let newGoal: Goal;
-      if (editingGoal) {
-        newGoal = {
-          ...editingGoal,
-          title: title.trim(),
-          description: description.trim() || undefined,
-        };
-        // Replace old with edited goal
-        updatedGoals = listGoals.map(g => g.id === editingGoal.id ? newGoal : g);
-      } else {
-        newGoal = {
-          id: Date.now().toString(),
-          title: title.trim(),
-          description: description.trim() || undefined,
-          completed: false,
-          createdAt: Date.now(),
-        };
-        updatedGoals = [newGoal, ...listGoals];
-      }
-
-      setListGoals(updatedGoals.sort((a, b) => b.createdAt - a.createdAt));
-      setModalVisible(false);
-      setTitle('');
-      setDescription('');
-      setEditingGoal(null);
-      Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to save goal. Please try again.');
-    }
-  }, [title, description, editingGoal, listGoals, setListGoals]);
-
-  // Toggle goal complete/incomplete
-  const toggleGoalComplete = useCallback(async (goal: Goal) => {
-    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    try {
-      const updatedGoal: Goal = {
-        ...goal,
-        completed: !goal.completed,
-        completedAt: !goal.completed ? Date.now() : undefined,
+    let updatedGoals: Goal[];
+    let newGoal: Goal;
+    if (editingGoal) {
+      newGoal = {
+        ...editingGoal,
+        title: title.trim(),
+        description: description.trim() || undefined,
       };
-      const newGoals = listGoals.map(g => g.id === goal.id ? updatedGoal : g);
-      setListGoals(newGoals.sort((a, b) => b.createdAt - a.createdAt));
-    } catch (error) {
-      Alert.alert('Error', 'Failed to update goal. Please try again.');
+      updatedGoals = listGoals.map(g => g.id === editingGoal.id ? newGoal : g);
+    } else {
+      newGoal = {
+        id: Date.now().toString(),
+        title: title.trim(),
+        description: description.trim() || undefined,
+        completed: false,
+        createdAt: Date.now(),
+      };
+      updatedGoals = [newGoal, ...listGoals];
     }
-  }, [listGoals, setListGoals]);
+    setListGoals(updatedGoals.sort((a, b) => b.createdAt - a.createdAt));
+    setModalVisible(false);
+    setTitle('');
+    setDescription('');
+    setEditingGoal(null);
+    Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+  }, [title, description, editingGoal, listGoals]);
 
-  // Delete a goal after confirmation
+  // Mark goal complete/incomplete with only local state
+  const toggleGoalComplete = useCallback((goal: Goal) => {
+    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const updatedGoal: Goal = {
+      ...goal,
+      completed: !goal.completed,
+      completedAt: !goal.completed ? Date.now() : undefined,
+    };
+    const newGoals = listGoals.map(g => g.id === goal.id ? updatedGoal : g);
+    setListGoals(newGoals.sort((a, b) => b.createdAt - a.createdAt));
+  }, [listGoals]);
+
+  // Delete a goal with only local state
   const deleteGoal = useCallback((goalId: string) => {
-    Alert.alert(
-      'Delete Goal',
-      'Are you sure you want to delete this goal?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            // @ts-ignore
-            setListGoals((prevGoals: Goal[]) => {
-              const newGoals = prevGoals.filter((g: Goal) => g.id !== goalId).sort((a: Goal, b: Goal) => b.createdAt - a.createdAt);
-              Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
-              // If editing deleted goal, close modal and reset fields
-              if (editingGoal?.id === goalId) {
-                setModalVisible(false);
-                setEditingGoal(null);
-                setTitle('');
-                setDescription('');
-              }
-              return newGoals;
-            });
-          },
-        },
-      ]
-    );
-  }, [editingGoal, setListGoals]);
+    Confirmation({
+      title: 'Delete Goal',
+      message: 'Are you sure you want to delete this goal?',
+      onConfirm: () => {
+        setListGoals(listGoals.filter(g => g.id !== goalId).sort((a, b) => b.createdAt - a.createdAt));
+        Haptics?.notificationAsync?.(Haptics.NotificationFeedbackType.Success);
+      },
+      onCancel: () => { },
+    });
+  }, [editingGoal]);
 
   const activeGoals = listGoals.filter(g => !g.completed);
   const completedGoals = listGoals.filter(g => g.completed);
@@ -144,7 +105,10 @@ export default function GoalsScreen() {
         style={[styles.fab, { backgroundColor: colors.tint }]}
         onPress={openAddModal}
       >
-        <ThemedText style={styles.fabText}>+</ThemedText>
+        <ThemedText style={styles.fabText}>
+          <Entypo name="plus" size={24} color="white" />
+        </ThemedText>
+
       </TouchableOpacity>
 
       <ScrollView style={styles.contentWithFab}>
@@ -197,7 +161,11 @@ export default function GoalsScreen() {
                   style={styles.deleteButton}
                   onPress={() => deleteGoal(goal.id)}
                 >
-                  <ThemedText style={styles.deleteButtonText}>🗑️</ThemedText>
+                  <MaterialCommunityIcons
+                    name="trash-can-outline"
+                    size={20}
+                    color="#F44336"
+                  />
                 </TouchableOpacity>
               </View>
             ))}
@@ -242,7 +210,11 @@ export default function GoalsScreen() {
                   style={styles.deleteButton}
                   onPress={() => deleteGoal(goal.id)}
                 >
-                  <ThemedText style={styles.deleteButtonText}>🗑️</ThemedText>
+                  <MaterialCommunityIcons
+                    name="trash-can-outline"
+                    size={20}
+                    color="#F44336"
+                  />
                 </TouchableOpacity>
               </View>
             ))}
