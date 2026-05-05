@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { SplashScreen, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -13,7 +13,8 @@ import { Colors } from '@/constants/theme';
 import { useGlobalStore } from '@/hooks/zustend';
 
 // Import the onboarding modal
-import { OnboardingModal } from './(tabs)/onboardingModal';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { OnboardingModal } from './modals/onboardingModal';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -31,11 +32,6 @@ function getHeaderTitle(pathname: string): string {
 export default function RootLayout() {
 
 
-  try {
-    SplashScreen.preventAutoHideAsync()
-  } catch (e) {
-    console.error(e)
-  }
 
   const hydrate = useGlobalStore((s) => s.hydrate)
   const hasHydrated = useGlobalStore((s) => s._hasHydrated)
@@ -43,11 +39,7 @@ export default function RootLayout() {
 
     const init = async () => {
       await hydrate()
-      try {
-        SplashScreen.hideAsync()
-      } catch (e) {
-        console.error(e)
-      }
+
     }
     init()
   }, [])
@@ -92,57 +84,50 @@ export default function RootLayout() {
 
 
 
-  useEffect(() => {
-    if (hasHydrated) {
-      try {
-        SplashScreen.hideAsync()
-      } catch (e) {
-        console.error(e)
-      }
-    }
-  }, [hasHydrated])
-
   if (!hasHydrated) {
     return null // splash stays visible
   }
 
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={darkMode ? DarkTheme : DefaultTheme}>
-        <Drawer
-          drawerContent={(props) => <CustomDrawerContent {...props} />}
-          screenOptions={{
-            headerShown: true,
-            drawerActiveTintColor: colors.tint,
-            drawerInactiveTintColor: colors.icon,
-            drawerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-          }}
-        >
-          <Drawer.Screen
-            name="(tabs)"
-            options={{
+    <SafeAreaProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ThemeProvider value={darkMode ? DarkTheme : DefaultTheme}>
+          <Drawer
+            drawerContent={(props) => <CustomDrawerContent {...props} />}
+            screenOptions={{
               headerShown: true,
-              title: getHeaderTitle(pathname),
+              drawerActiveTintColor: colors.tint,
+              drawerInactiveTintColor: colors.icon,
+              drawerStyle: {
+                backgroundColor: colors.background,
+              },
+              headerStyle: {
+                backgroundColor: colors.background,
+              },
+              headerTintColor: colors.text,
             }}
-          />
-          <Drawer.Screen
-            name="modal"
-            options={{
-              drawerItemStyle: { display: 'none' },
-              title: 'Modal',
-            }}
-          />
-        </Drawer>
-        <StatusBar style="auto" />
-        <OnboardingModal visible={showOnboarding} onClose={handleCloseOnboarding} />
-      </ThemeProvider>
-    </GestureHandlerRootView>
+          >
+            <Drawer.Screen
+              name="(tabs)"
+              options={{
+                headerShown: true,
+                title: getHeaderTitle(pathname),
+              }}
+            />
+            <Drawer.Screen
+              name="modal"
+              options={{
+                drawerItemStyle: { display: 'none' },
+                title: 'Modal',
+              }}
+            />
+          </Drawer>
+
+          <StatusBar style="auto" />
+          <OnboardingModal visible={showOnboarding} onClose={handleCloseOnboarding} />
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }
