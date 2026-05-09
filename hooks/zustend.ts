@@ -22,6 +22,10 @@ type AppState = {
   // Manual persistence functions
   hydrate: () => Promise<void>;
   persistState: () => Promise<void>;
+
+  // show paywall Modal
+  showPaywallModal: number;
+  setShowPaywallModal: (showPaywallModal: number) => void;
 };
 
 const STORAGE_KEY = "app-storage";
@@ -82,5 +86,10 @@ export const useGlobalStore = create<AppState>((set, get) => ({
     } catch (e) {
       console.error("Failed to persist state", e);
     }
+  },
+  showPaywallModal: new Date().getTime(),
+  setShowPaywallModal: (showPaywallModal: number) => {
+    set({ showPaywallModal });
+    get().persistState();
   },
 }));

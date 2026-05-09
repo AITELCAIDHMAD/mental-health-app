@@ -15,6 +15,8 @@ import { useGlobalStore } from '@/hooks/zustend';
 // Import the onboarding modal
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingModal } from './modals/onboardingModal';
+import Paywall from './modals/pricingModal';
+import { initPurchases } from './modals/purchases';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -30,8 +32,20 @@ function getHeaderTitle(pathname: string): string {
 }
 
 export default function RootLayout() {
+  const showPaywallModal = useGlobalStore((state) => state.showPaywallModal);
+  const [ready, setReady] = useState(false);
+
+  const [showModal, setShowModal] = useState(false);
+
+  // only one time
+  useEffect(() => {
+    (async () => {
+      await initPurchases();
+      setReady(true);
+    })();
 
 
+  }, []);
 
   const hydrate = useGlobalStore((s) => s.hydrate)
   const hasHydrated = useGlobalStore((s) => s._hasHydrated)
@@ -45,11 +59,20 @@ export default function RootLayout() {
   }, [])
 
 
+  useEffect(() => {
+    if (showPaywallModal && ready) {
+      setTimeout(() => {
+        setShowModal(true);
+      }, 4000);
+    }
+  }, [showPaywallModal, ready]);
 
 
   const pathname = usePathname();
   const darkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[darkMode ? 'dark' : 'light'];
+
+
 
 
 
@@ -126,6 +149,8 @@ export default function RootLayout() {
 
           <StatusBar style="auto" />
           <OnboardingModal visible={showOnboarding} onClose={handleCloseOnboarding} />
+
+          {showModal && <Paywall onClose={() => setShowModal(false)} />}
         </ThemeProvider>
       </GestureHandlerRootView>
     </SafeAreaProvider>
