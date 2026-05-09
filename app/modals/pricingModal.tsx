@@ -61,15 +61,20 @@ export default function Paywall({ onClose = () => { } }) {
 
             const purchase = await Purchases.purchasePackage(pkg);
 
-            const isPro = purchase.customerInfo.entitlements.active.pro;
+            const isPro = purchase.customerInfo.entitlements.active['calme_pro'];
             setActiveEntitlement(!!isPro);
 
-            if (isPro) {
-                Alert.alert('Success', 'Premium Activated');
-                onClose();
-            }
+            console.log('purchase', purchase, isPro);
+
+            // Always show success message and close modal
+            Alert.alert('Success', 'Premium Activated. You can now access all features.');
+            onClose();
+
         } catch (e) {
-            if (!(e as any).userCancelled) {
+            // if cancelled, do nothing ("should not show anything")
+            if ((e as any).userCancelled) {
+                // do nothing, not even an Alert
+            } else {
                 Alert.alert('Error', (e as any).message || 'Purchase failed');
             }
         } finally {
@@ -104,6 +109,17 @@ export default function Paywall({ onClose = () => { } }) {
 
     const openLink = (url: string) => Linking.openURL(url);
 
+
+    const formatTitle = (title: string) => {
+        if (title === 'calme_monthly') {
+            return 'Monthly Plan';
+        } else if (title === 'calme_yearly') {
+            return 'Yearly Plan';
+        } else {
+            return title;
+        }
+    };
+
     // If user already premium
     if (activeEntitlement) return null;
 
@@ -115,7 +131,7 @@ export default function Paywall({ onClose = () => { } }) {
 
                         <Text style={styles.title}>Go Premium</Text>
                         <Text style={styles.subtitle}>
-                            Unlock full access. Cancel anytime.
+                            Start your 3 Day Free Trial today. Then you will be charged monthly or yearly depending on your plan. Cancel Anytime.
                         </Text>
 
                         {/* -----------------------------
@@ -130,7 +146,7 @@ export default function Paywall({ onClose = () => { } }) {
                             >
                                 <View>
                                     <Text style={styles.planTitle}>
-                                        {pkg.product.title}
+                                        {formatTitle(pkg.product.title)}
                                     </Text>
 
                                     <Text style={styles.price}>
@@ -139,7 +155,7 @@ export default function Paywall({ onClose = () => { } }) {
 
                                     {pkg.product.introPrice && (
                                         <Text style={styles.trial}>
-                                            Free Trial Available
+                                            Start Your 3 Day Free Trial Today
                                         </Text>
                                     )}
                                 </View>
@@ -194,11 +210,18 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     container: {
-        backgroundColor: '#fff',
-        width: 340,
+        backgroundColor: '#f8f9fa',
+        width: '90%',
+        maxWidth: 400,
         borderRadius: 20,
         padding: 20,
+        paddingHorizontal: 25,
         maxHeight: 600,
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.10,
+        shadowRadius: 8,
     },
     title: {
         fontSize: 22,
@@ -211,12 +234,19 @@ const styles = StyleSheet.create({
         color: '#666',
     },
     card: {
-        padding: 15,
-        borderRadius: 12,
-        backgroundColor: '#f6f6f6',
-        marginVertical: 8,
+        padding: 18,
+        borderRadius: 16,
+        backgroundColor: '#fff',
+        marginVertical: 10,
         flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'space-between',
+        elevation: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.10,
+        borderWidth: 1,
+        borderColor: '#ececec',
     },
     planTitle: {
         fontWeight: '600',

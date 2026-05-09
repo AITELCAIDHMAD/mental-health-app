@@ -16,7 +16,7 @@ import { useGlobalStore } from '@/hooks/zustend';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingModal } from './modals/onboardingModal';
 import Paywall from './modals/pricingModal';
-import { initPurchases } from './modals/purchases';
+import { initPurchases, userHasActivePlan } from './modals/purchases';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -41,10 +41,13 @@ export default function RootLayout() {
   useEffect(() => {
     (async () => {
       await initPurchases();
-      setReady(true);
+      const hasActivePlan = await userHasActivePlan();
+      if (!hasActivePlan) {
+        setShowModal(true);
+      } else {
+        setShowModal(false);
+      }
     })();
-
-
   }, []);
 
   const hydrate = useGlobalStore((s) => s.hydrate)

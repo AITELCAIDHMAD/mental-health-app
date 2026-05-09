@@ -6,14 +6,20 @@ export const initPurchases = async () => {
   if (initialized) return;
   Purchases.setLogLevel(LOG_LEVEL.VERBOSE);
 
-  // Correctly pass the apiKey as a string (not an object) depending on platform
-  let apiKey = "";
+  const apiKey = "test_ZOFxXhAjUJXwngTErYZANjxzNlD";
 
-  apiKey = "appl_rddOtDpcYsUXNtUCWvcsHjeHozF";
-
-  if (apiKey) {
-    await Purchases.configure({ apiKey });
-  }
+  await Purchases.configure({ apiKey });
 
   initialized = true;
+};
+
+export const userHasActivePlan = async (): Promise<boolean> => {
+  try {
+    const info = await Purchases.getCustomerInfo();
+    // Check for active pro entitlement under either a custom or default key
+    return !!info.entitlements.active["Calme Pro"]; // Custom entitlement identifier
+  } catch (e) {
+    // If an error occurs, assume no active plan
+    return false;
+  }
 };

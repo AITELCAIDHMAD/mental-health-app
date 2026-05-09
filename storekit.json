@@ -1,0 +1,71 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "2C80B0B4",
+  "nonRenewingSubscriptions": [],
+  "settings": {
+    "_applicationInternalID": "6765859943",
+    "_askToBuyEnabled": false,
+    "_billingGracePeriodEnabled": false,
+    "_billingIssuesEnabled": false,
+    "_developerTeamID": "XV4P8B7897",
+    "_disableDialogs": false,
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_renewalBillingIssuesEnabled": false,
+    "_shouldSetupSyncOnLoad": true,
+    "_storefront": "USA",
+    "_storeKitErrors": [],
+    "_timeRate": 0
+  },
+  "version": {
+    "major": 5,
+    "minor": 0
+  },
+  "products": [
+    {
+      "id": "calme_monthly",
+      "type": "autoRenewableSubscription",
+      "displayName": "Pro Monthly",
+      "subscriptionGroupID": "calme_pro",
+      "subscriptionPeriod": "P1M",
+      "price": 4.99,
+      "currency": "USD",
+      "introductoryOffer": {
+        "type": "freeTrial",
+        "period": "P3D"
+      }
+    },
+    {
+      "id": "calme_yearly",
+      "type": "autoRenewableSubscription",
+      "displayName": "Pro Yearly",
+      "subscriptionGroupID": "calme_pro",
+      "subscriptionPeriod": "P1Y",
+      "price": 39.99,
+      "currency": "USD",
+      "introductoryOffer": {
+        "type": "freeTrial",
+        "period": "P3D"
+      }
+    }
+  ],
+  "subscriptionGroups": [
+    {
+      "id": "calme_pro",
+      "name": "Calme Pro",
+      "subscriptions": [
+        "calme_monthly",
+        "calme_yearly"
+      ]
+    }
+  ]
+}
