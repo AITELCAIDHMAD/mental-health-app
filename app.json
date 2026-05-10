@@ -2,7 +2,7 @@
   "expo": {
     "name": "Calme",
     "slug": "calme",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/images/calme.png",
     "scheme": "calme",
@@ -10,7 +10,8 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "calme.lafloryal.com"
+      "bundleIdentifier": "calme.lafloryal.com",
+      "usesIap": true
     },
     "web": {
       "output": "static",

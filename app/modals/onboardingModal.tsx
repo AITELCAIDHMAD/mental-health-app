@@ -119,7 +119,8 @@ const styles = StyleSheet.create({
     overlay: {
         flex: 1,
         justifyContent: 'center',
-        backgroundColor: '#000A', // fallback semi-transparent
+        backgroundColor: '#000A',
+        zIndex: 9999,
     },
     container: {
         marginHorizontal: 16,

@@ -36,19 +36,25 @@ export default function RootLayout() {
   const [ready, setReady] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
 
   // only one time
   useEffect(() => {
     (async () => {
+
+      if (hasActivePlan) {
+        return;
+      }
+
+
       await initPurchases();
-      const hasActivePlan = await userHasActivePlan();
-      if (!hasActivePlan) {
+      const hasActivePlanFromRevenueCat = await userHasActivePlan();
+      console.log('();', hasActivePlanFromRevenueCat);
+      if (!hasActivePlanFromRevenueCat) {
         setShowModal(true);
-      } else {
-        setShowModal(false);
       }
     })();
-  }, []);
+  }, [hasActivePlan]);
 
   const hydrate = useGlobalStore((s) => s.hydrate)
   const hasHydrated = useGlobalStore((s) => s._hasHydrated)

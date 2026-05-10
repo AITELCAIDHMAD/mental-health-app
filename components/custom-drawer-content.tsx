@@ -3,7 +3,8 @@ import { Colors } from '@/constants/theme';
 import { useGlobalStore } from '@/hooks/zustend';
 import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
 import { usePathname, useRouter } from 'expo-router';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Alert, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import Purchases from 'react-native-purchases';
 import { ThemedText } from './themed-text';
 
 export function CustomDrawerContent(props: any) {
@@ -14,6 +15,23 @@ export function CustomDrawerContent(props: any) {
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path);
   const setDarkMode = useGlobalStore((state) => state.setDarkMode);
+
+
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+  const setHasActivePlan = useGlobalStore((state) => state.setHasActivePlan);
+
+  const restorePurchases = async () => {
+    const info = await Purchases.restorePurchases();
+    const isPro = info.entitlements.active.pro;
+
+    if (isPro) {
+      Alert.alert('Restored', 'Premium is active on this device');
+      setHasActivePlan(true);
+    } else {
+      Alert.alert('No Active Purchase', 'Nothing to restore');
+      setHasActivePlan(false);
+    }
+  };
 
   return (
     <DrawerContentScrollView {...props}>
@@ -70,6 +88,38 @@ export function CustomDrawerContent(props: any) {
           />
         </View>
       </View>
+
+
+      {hasActivePlan ? (
+        <View style={styles.darkModeToggleContainer}>
+          <IconSymbol name="star.fill" color={colors.tint} size={22} />
+          <ThemedText style={{ marginLeft: 8, fontSize: 16, color: colors.tint }}>
+            Premium Active
+          </ThemedText>
+        </View>
+      ) : (
+        <View style={styles.darkModeToggleContainer}>
+          <IconSymbol name="arrow.clockwise" color={colors.icon} size={22} />
+
+          <TouchableOpacity
+            style={{
+              marginLeft: 12,
+              marginRight: 8,
+              paddingVertical: 6,
+              paddingHorizontal: 13,
+              backgroundColor: colors.tint,
+              borderRadius: 16,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            onPress={restorePurchases}
+            accessibilityLabel="Restore purchases"
+          >
+            <ThemedText style={{ color: "#fff", fontSize: 16 }}> Restore Purchases</ThemedText>
+          </TouchableOpacity>
+        </View>
+      )}
+
 
     </DrawerContentScrollView>
   );

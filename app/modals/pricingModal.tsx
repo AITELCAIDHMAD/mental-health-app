@@ -1,3 +1,4 @@
+import { useGlobalStore } from '@/hooks/zustend';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -21,6 +22,9 @@ export default function Paywall({ onClose = () => { } }) {
     const [loading, setLoading] = useState(false);
     const [restoring, setRestoring] = useState(false);
     const [activeEntitlement, setActiveEntitlement] = useState(false);
+
+    const setHasActivePlan = useGlobalStore((state) => state.setHasActivePlan);
+    const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
 
     useEffect(() => {
         loadOfferings();
@@ -64,7 +68,8 @@ export default function Paywall({ onClose = () => { } }) {
             const isPro = purchase.customerInfo.entitlements.active['calme_pro'];
             setActiveEntitlement(!!isPro);
 
-            console.log('purchase', purchase, isPro);
+            setHasActivePlan(true);
+
 
             // Always show success message and close modal
             Alert.alert('Success', 'Premium Activated. You can now access all features.');
@@ -73,7 +78,7 @@ export default function Paywall({ onClose = () => { } }) {
         } catch (e) {
             // if cancelled, do nothing ("should not show anything")
             if ((e as any).userCancelled) {
-                // do nothing, not even an Alert
+                Alert.alert('Purchase cancelled', 'You can try again');
             } else {
                 Alert.alert('Error', (e as any).message || 'Purchase failed');
             }
@@ -107,6 +112,11 @@ export default function Paywall({ onClose = () => { } }) {
         }
     };
 
+
+
+
+
+
     const openLink = (url: string) => Linking.openURL(url);
 
 
@@ -129,7 +139,7 @@ export default function Paywall({ onClose = () => { } }) {
                 <View style={styles.container}>
                     <ScrollView>
 
-                        <Text style={styles.title}>Go Premium</Text>
+                        <Text style={styles.title}>Start Your Journey</Text>
                         <Text style={styles.subtitle}>
                             Start your 3 Day Free Trial today. Then you will be charged monthly or yearly depending on your plan. Cancel Anytime.
                         </Text>
@@ -171,7 +181,7 @@ export default function Paywall({ onClose = () => { } }) {
                             disabled={restoring}
                         >
                             <Text style={styles.restoreText}>
-                                {restoring ? 'Restoring...' : 'Restore Purchases'}
+                                {restoring ? 'Restoring...' : 'Restore Purchase'}
                             </Text>
                         </TouchableOpacity>
 

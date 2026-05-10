@@ -26,6 +26,10 @@ type AppState = {
   // show paywall Modal
   showPaywallModal: number;
   setShowPaywallModal: (showPaywallModal: number) => void;
+
+  // has active plan
+  hasActivePlan: boolean;
+  setHasActivePlan: (hasActivePlan: boolean) => void;
 };
 
 const STORAGE_KEY = "app-storage";
@@ -90,6 +94,12 @@ export const useGlobalStore = create<AppState>((set, get) => ({
   showPaywallModal: new Date().getTime(),
   setShowPaywallModal: (showPaywallModal: number) => {
     set({ showPaywallModal });
+    get().persistState();
+  },
+
+  hasActivePlan: false,
+  setHasActivePlan: (hasActivePlan: boolean) => {
+    set({ hasActivePlan });
     get().persistState();
   },
 }));
