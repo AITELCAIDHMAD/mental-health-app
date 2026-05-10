@@ -25,6 +25,10 @@ export default function BreathingScreen() {
   const [currentStep, setCurrentStep] = useState(0);
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
+
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+
   useEffect(() => {
     if (isActive && selectedExercise) {
       const timer = setInterval(() => {
@@ -110,6 +114,13 @@ export default function BreathingScreen() {
   };
 
   const startExercise = (exercise: BreathingExercise) => {
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSelectedExercise(exercise);
     setIsActive(true);

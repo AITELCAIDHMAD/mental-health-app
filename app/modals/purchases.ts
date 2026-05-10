@@ -4,9 +4,15 @@ let initialized = false;
 
 export const initPurchases = async () => {
   if (initialized) return;
-  Purchases.setLogLevel(LOG_LEVEL.VERBOSE);
 
-  const apiKey = "test_ZOFxXhAjUJXwngTErYZANjxzNlD";
+  // for dev2
+  if (__DEV__) {
+    Purchases.setLogLevel(LOG_LEVEL.VERBOSE);
+  }
+
+  //const apiKey = "test_ZOFxXhAjUJXwngTErYZANjxzNlD";
+
+  const apiKey = "appl_rddOtDpcYsUXNtUCWvcsHjeHozF";
 
   await Purchases.configure({ apiKey });
 

@@ -27,6 +27,9 @@ export default function JournalScreen() {
   const darkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[darkMode ? 'dark' : 'light'];
 
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [filteredEntries, setFilteredEntries] = useState<JournalEntry[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -76,6 +79,11 @@ export default function JournalScreen() {
   };
 
   const openNewEntry = (gratitude: boolean = false) => {
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setEditingEntry(null);
     setTitle('');

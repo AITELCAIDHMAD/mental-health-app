@@ -32,12 +32,20 @@ export default function NotesScreen() {
   const isDarkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[isDarkMode ? 'dark' : 'light'];
 
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+
   const openAddModal = useCallback(() => {
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
     setEditingNote(null);
     setTitle('');
     setContent('');
     setModalVisible(true);
-  }, []);
+  }, [hasActivePlan]);
 
   const openEditModal = useCallback((note: Note) => {
     setEditingNote(note);

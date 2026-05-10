@@ -48,8 +48,8 @@ export default function RootLayout() {
 
 
       await initPurchases();
+      setReady(true)
       const hasActivePlanFromRevenueCat = await userHasActivePlan();
-      console.log('();', hasActivePlanFromRevenueCat);
       if (!hasActivePlanFromRevenueCat) {
         setShowModal(true);
       }
@@ -70,9 +70,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (showPaywallModal && ready) {
-      setTimeout(() => {
-        setShowModal(true);
-      }, 4000);
+
+      setShowModal(true);
+
     }
   }, [showPaywallModal, ready]);
 

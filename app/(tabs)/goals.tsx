@@ -24,13 +24,24 @@ export default function GoalsScreen() {
   const [description, setDescription] = useState('');
   const descriptionRef = useRef<TextInput>(null);
 
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+
   // Modal open/close handlers
   const openAddModal = useCallback(() => {
+
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
     setEditingState({ mode: 'add' });
     setTitle('');
     setDescription('');
     setModalVisible(true);
-  }, []);
+  }, [hasActivePlan]);
 
   const openEditModal = useCallback((goal: Goal) => {
     setEditingState({ mode: 'edit', goal });
