@@ -89,3 +89,28 @@ export interface Note {
   createdAt: number;
   updatedAt: number;
 }
+
+export interface CommunityPost {
+  id: string;
+  title: string;
+  description?: string;
+  videoUrl: string;
+  videoId: string;
+  thumbnailUrl: string;
+  author: string;
+  category?: 'meditation' | 'motivation' | 'anxiety' | 'depression' | 'sleep' | 'general';
+  likes: number;
+  isLiked?: boolean;
+  timestamp: number;
+  suggestedBy?: string;
+}
+
+export interface SleepSound {
+  id: string;
+  title: string;
+  description: string;
+  duration: number;
+  category: 'nature' | 'white-noise' | 'music' | 'ambient' | 'binaural';
+  audioUrl: string;
+  coverImage?: string;
+}

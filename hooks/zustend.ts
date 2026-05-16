@@ -15,6 +15,11 @@ type AppState = {
   listNotes: Note[];
   setListNotes: (listNotes: Note[]) => void;
 
+  // Bookmarked Sleep Sounds
+  bookmarkedSounds: string[];
+  setBookmarkedSounds: (bookmarkedSounds: string[]) => void;
+  toggleBookmark: (soundId: string) => void;
+
   // Hydration status
   _hasHydrated: boolean;
   setHasHydrated: (hasHydrated: boolean) => void;
@@ -53,6 +58,20 @@ export const useGlobalStore = create<AppState>((set, get) => ({
     get().persistState();
   },
 
+  bookmarkedSounds: [],
+  setBookmarkedSounds: (bookmarkedSounds: string[]) => {
+    set({ bookmarkedSounds });
+    get().persistState();
+  },
+  toggleBookmark: (soundId: string) => {
+    const current = get().bookmarkedSounds;
+    const updated = current.includes(soundId)
+      ? current.filter(id => id !== soundId)
+      : [...current, soundId];
+    set({ bookmarkedSounds: updated });
+    get().persistState();
+  },
+
   _hasHydrated: false,
   setHasHydrated: (hasHydrated: boolean) => set({ _hasHydrated: hasHydrated }),
 
@@ -70,6 +89,7 @@ export const useGlobalStore = create<AppState>((set, get) => ({
           darkMode: typeof data.darkMode === "boolean" ? data.darkMode : false,
           listGoals: Array.isArray(data.listGoals) ? data.listGoals : [],
           listNotes: Array.isArray(data.listNotes) ? data.listNotes : [],
+          bookmarkedSounds: Array.isArray(data.bookmarkedSounds) ? data.bookmarkedSounds : [],
         });
       }
     } catch (e) {
@@ -80,8 +100,8 @@ export const useGlobalStore = create<AppState>((set, get) => ({
 
   persistState: async () => {
     try {
-      const { darkMode, listGoals, listNotes } = get();
-      const data = JSON.stringify({ darkMode, listGoals, listNotes });
+      const { darkMode, listGoals, listNotes, bookmarkedSounds } = get();
+      const data = JSON.stringify({ darkMode, listGoals, listNotes, bookmarkedSounds });
       if (Platform.OS === "web") {
         localStorage.setItem(STORAGE_KEY, data);
       } else {

@@ -10,9 +10,11 @@ export const initPurchases = async () => {
     Purchases.setLogLevel(LOG_LEVEL.VERBOSE);
   }
 
-  //const apiKey = "test_ZOFxXhAjUJXwngTErYZANjxzNlD";
+  let apiKey = "appl_rddOtDpcYsUXNtUCWvcsHjeHozF";
 
-  const apiKey = "appl_rddOtDpcYsUXNtUCWvcsHjeHozF";
+  if (__DEV__) {
+    apiKey = "test_ZOFxXhAjUJXwngTErYZANjxzNlD";
+  }
 
   await Purchases.configure({ apiKey });
 

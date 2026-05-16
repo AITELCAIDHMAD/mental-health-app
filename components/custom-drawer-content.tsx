@@ -64,6 +64,16 @@ export function CustomDrawerContent(props: any) {
           style={isActive('/(tabs)/notes') ? { backgroundColor: colors.card } : undefined}
         />
 
+        <DrawerItem
+          label="Sleep"
+          icon={({ size }) => (
+            <IconSymbol name="moon.stars.fill" color={isActive('/(tabs)/sleep') ? colors.tint : colors.icon} size={size} />
+          )}
+          onPress={() => router.push('/(tabs)/sleep')}
+          labelStyle={{ color: isActive('/(tabs)/sleep') ? colors.tint : colors.text }}
+          style={isActive('/(tabs)/sleep') ? { backgroundColor: colors.card } : undefined}
+        />
+
         <View
           style={{
             borderBottomWidth: StyleSheet.hairlineWidth,

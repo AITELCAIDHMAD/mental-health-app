@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Goal, JournalEntry, MoodEntry, Note } from "../types";
+import type { CommunityPost, Goal, JournalEntry, MoodEntry, Note } from "../types";
 
 const MOOD_KEY = "@mental_health_app:moods";
 const JOURNAL_KEY = "@mental_health_app:journals";
 const GOALS_KEY = "@mental_health_app:goals";
 const NOTES_KEY = "@mental_health_app:notes";
+const COMMUNITY_KEY = "@mental_health_app:community_posts";
 
 export const storageService = {
   async saveMoodEntry(entry: MoodEntry): Promise<void> {
@@ -77,6 +78,7 @@ export const storageService = {
       await AsyncStorage.removeItem(JOURNAL_KEY);
       await AsyncStorage.removeItem(GOALS_KEY);
       await AsyncStorage.removeItem(NOTES_KEY);
+      await AsyncStorage.removeItem(COMMUNITY_KEY);
     } catch (error) {
       console.error("Error clearing data:", error);
       throw error;
@@ -152,6 +154,49 @@ export const storageService = {
     } catch (error) {
       console.error("Error deleting note:", error);
       throw error;
+    }
+  },
+
+  async saveCommunityPost(post: CommunityPost): Promise<void> {
+    try {
+      const existing = await this.getCommunityPosts();
+      const updated = [...existing, post];
+      await AsyncStorage.setItem(COMMUNITY_KEY, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Error saving community post:", error);
+      throw error;
+    }
+  },
+
+  async updateCommunityPost(post: CommunityPost): Promise<void> {
+    try {
+      const existing = await this.getCommunityPosts();
+      const updated = existing.map((p) => (p.id === post.id ? post : p));
+      await AsyncStorage.setItem(COMMUNITY_KEY, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Error updating community post:", error);
+      throw error;
+    }
+  },
+
+  async deleteCommunityPost(id: string): Promise<void> {
+    try {
+      const existing = await this.getCommunityPosts();
+      const updated = existing.filter((p) => p.id !== id);
+      await AsyncStorage.setItem(COMMUNITY_KEY, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Error deleting community post:", error);
+      throw error;
+    }
+  },
+
+  async getCommunityPosts(): Promise<CommunityPost[]> {
+    try {
+      const data = await AsyncStorage.getItem(COMMUNITY_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      console.error("Error getting community posts:", error);
+      return [];
     }
   },
 };
