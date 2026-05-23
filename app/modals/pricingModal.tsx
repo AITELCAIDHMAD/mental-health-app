@@ -139,14 +139,11 @@ export default function Paywall({ onClose = () => { } }) {
                 <View style={styles.container}>
                     <ScrollView>
 
-                        <Text style={styles.title}>Start Your Journey</Text>
+                        <Text style={styles.title}>One Time Payment</Text>
                         <Text style={styles.subtitle}>
-                            Start your 3 Day Free Trial today. Then you will be charged monthly or yearly depending on your plan. Cancel Anytime.
+                            Get lifetime access to all features for a one time payment.
                         </Text>
 
-                        {/* -----------------------------
-                Dynamic RevenueCat Packages
-            ----------------------------- */}
                         {offerings?.availablePackages?.map((pkg: PurchasesPackage) => (
                             <TouchableOpacity
                                 key={pkg.identifier}
@@ -163,11 +160,7 @@ export default function Paywall({ onClose = () => { } }) {
                                         {pkg.product.priceString}
                                     </Text>
 
-                                    {pkg.product.introPrice && (
-                                        <Text style={styles.trial}>
-                                            Start Your 3 Day Free Trial Today
-                                        </Text>
-                                    )}
+
                                 </View>
 
                                 {loading && <ActivityIndicator />}
@@ -187,7 +180,7 @@ export default function Paywall({ onClose = () => { } }) {
 
                         {/* Legal */}
                         <Text style={styles.legal}>
-                            Auto-renewable subscription. Cancel anytime in App Store settings.
+                            One time payment. No auto-renewal.
                         </Text>
 
                         <View style={styles.links}>

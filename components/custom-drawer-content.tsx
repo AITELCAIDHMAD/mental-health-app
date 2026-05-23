@@ -67,8 +67,18 @@ export function CustomDrawerContent(props: any) {
         <DrawerItem
           label="Sleep"
           icon={({ size }) => (
-            <IconSymbol name="moon.stars.fill" color={isActive('/(tabs)/sleep') ? colors.tint : colors.icon} size={size} />
+            // Added SVG for the Sleep icon
+            <svg
+              width={size}
+              height={size}
+              viewBox="0 0 24 24"
+              fill={isActive('/(tabs)/sleep') ? colors.tint : colors.icon}
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M20.354 15.354A9 9 0 0 1 8 3c-.553 0-.68.724-.218.953A7 7 0 1 0 20.307 15.572c.264-.14.186-.544-.047-.218z" />
+            </svg>
           )}
+
           onPress={() => router.push('/(tabs)/sleep')}
           labelStyle={{ color: isActive('/(tabs)/sleep') ? colors.tint : colors.text }}
           style={isActive('/(tabs)/sleep') ? { backgroundColor: colors.card } : undefined}

@@ -45,24 +45,24 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="community"
+        name="motivation"
         options={{
-          title: 'Community',
+          title: 'Motivation',
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="person.2.fill" color={color} />
+            <svg
+              width={28}
+              height={28}
+              viewBox="0 0 24 24"
+              fill={color}
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M8 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0Zm6.5 8c2.485 0 4.5 2.015 4.5 4.5V21H5v-1.5C5 17.015 7.015 15 9.5 15h5ZM12 13a6 6 0 0 1 6 6v.5a.5.5 0 0 1-.5.5H6.5a.5.5 0 0 1-.5-.5V19a6 6 0 0 1 6-6Z" />
+            </svg>
+          ),
 
-          ),
         }}
       />
-      <Tabs.Screen
-        name="resources"
-        options={{
-          title: 'Resources',
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="heart.text.square.fill" color={color} />
-          ),
-        }}
-      />
+
       <Tabs.Screen
         name="goals"
         options={{

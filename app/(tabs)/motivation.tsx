@@ -172,7 +172,7 @@ export default function CommunityScreen() {
 
   const toggleLike = async (post: CommunityPost) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+
     const updatedPost: CommunityPost = {
       ...post,
       isLiked: !post.isLiked,
@@ -229,7 +229,7 @@ export default function CommunityScreen() {
       <ThemedView style={[styles.header, { borderBottomColor: colors.border }]}>
         <View style={styles.headerTop}>
           <ThemedText type="title" style={styles.title}>
-            Community
+            Motivation
           </ThemedText>
           <TouchableOpacity
             style={[styles.suggestButton, { backgroundColor: colors.tint }]}

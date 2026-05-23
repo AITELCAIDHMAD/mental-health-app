@@ -66,7 +66,7 @@ export const useGlobalStore = create<AppState>((set, get) => ({
   toggleBookmark: (soundId: string) => {
     const current = get().bookmarkedSounds;
     const updated = current.includes(soundId)
-      ? current.filter(id => id !== soundId)
+      ? current.filter((id) => id !== soundId)
       : [...current, soundId];
     set({ bookmarkedSounds: updated });
     get().persistState();
@@ -89,7 +89,9 @@ export const useGlobalStore = create<AppState>((set, get) => ({
           darkMode: typeof data.darkMode === "boolean" ? data.darkMode : false,
           listGoals: Array.isArray(data.listGoals) ? data.listGoals : [],
           listNotes: Array.isArray(data.listNotes) ? data.listNotes : [],
-          bookmarkedSounds: Array.isArray(data.bookmarkedSounds) ? data.bookmarkedSounds : [],
+          bookmarkedSounds: Array.isArray(data.bookmarkedSounds)
+            ? data.bookmarkedSounds
+            : [],
         });
       }
     } catch (e) {
@@ -101,7 +103,12 @@ export const useGlobalStore = create<AppState>((set, get) => ({
   persistState: async () => {
     try {
       const { darkMode, listGoals, listNotes, bookmarkedSounds } = get();
-      const data = JSON.stringify({ darkMode, listGoals, listNotes, bookmarkedSounds });
+      const data = JSON.stringify({
+        darkMode,
+        listGoals,
+        listNotes,
+        bookmarkedSounds,
+      });
       if (Platform.OS === "web") {
         localStorage.setItem(STORAGE_KEY, data);
       } else {
@@ -111,7 +118,7 @@ export const useGlobalStore = create<AppState>((set, get) => ({
       console.error("Failed to persist state", e);
     }
   },
-  showPaywallModal: new Date().getTime(),
+  showPaywallModal: 0,
   setShowPaywallModal: (showPaywallModal: number) => {
     set({ showPaywallModal });
     get().persistState();

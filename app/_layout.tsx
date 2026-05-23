@@ -16,7 +16,7 @@ import { useGlobalStore } from '@/hooks/zustend';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingModal } from './modals/onboardingModal';
 import Paywall from './modals/pricingModal';
-import { initPurchases, userHasActivePlan } from './modals/purchases';
+import { initPurchases } from './modals/purchases';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -49,10 +49,6 @@ export default function RootLayout() {
 
       await initPurchases();
       setReady(true)
-      const hasActivePlanFromRevenueCat = await userHasActivePlan();
-      if (!hasActivePlanFromRevenueCat) {
-        setShowModal(true);
-      }
     })();
   }, [hasActivePlan]);
 
