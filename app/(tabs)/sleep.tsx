@@ -2,12 +2,14 @@ import { Colors } from "@/constants/theme";
 import { useGlobalStore } from "@/hooks/zustend";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -29,6 +31,8 @@ interface MusicTrack extends Track {
   duration: number;
 }
 
+type TabType = "all" | "pinned";
+
 export default function Sleep() {
   const isDarkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[isDarkMode ? "dark" : "light"];
@@ -41,9 +45,13 @@ export default function Sleep() {
   const [playlist, setPlaylist] = useState<MusicTrack[]>([]);
   const [isLoadingPlaylist, setIsLoadingPlaylist] = useState(true);
   const [playlistError, setPlaylistError] = useState<string | null>(null);
+  const [pinnedTracks, setPinnedTracks] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<TabType>("all");
 
   useEffect(() => {
     fetchPlaylist();
+    loadPinnedTracks();
     return () => {
       TrackPlayer.reset();
     };
@@ -80,6 +88,36 @@ export default function Sleep() {
     } finally {
       setIsLoadingPlaylist(false);
     }
+  };
+
+  const loadPinnedTracks = async () => {
+    try {
+      const savedPinnedTracks = await AsyncStorage.getItem("pinnedSleepTracks");
+      if (savedPinnedTracks) {
+        setPinnedTracks(new Set(JSON.parse(savedPinnedTracks)));
+      }
+    } catch (error) {
+      console.error("Error loading pinned tracks:", error);
+    }
+  };
+
+  const savePinnedTracks = async (tracks: Set<string>) => {
+    try {
+      await AsyncStorage.setItem("pinnedSleepTracks", JSON.stringify(Array.from(tracks)));
+    } catch (error) {
+      console.error("Error saving pinned tracks:", error);
+    }
+  };
+
+  const togglePinTrack = async (trackId: string) => {
+    const newPinnedTracks = new Set(pinnedTracks);
+    if (newPinnedTracks.has(trackId)) {
+      newPinnedTracks.delete(trackId);
+    } else {
+      newPinnedTracks.add(trackId);
+    }
+    setPinnedTracks(newPinnedTracks);
+    await savePinnedTracks(newPinnedTracks);
   };
 
   const setupPlayer = async () => {
@@ -168,6 +206,38 @@ export default function Sleep() {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  };
+
+  const getFilteredAndSortedPlaylist = (): MusicTrack[] => {
+    // Filter by active tab
+    let filteredPlaylist = playlist;
+    
+    if (activeTab === "pinned") {
+      filteredPlaylist = playlist.filter((track) => pinnedTracks.has(track.id));
+    }
+    
+    // Filter by search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filteredPlaylist = filteredPlaylist.filter((track) => 
+        track.title.toLowerCase().includes(query) ||
+        track.artist.toLowerCase().includes(query)
+      );
+    }
+
+    // Sort: pinned tracks first (only for "all" tab), then regular tracks
+    if (activeTab === "all") {
+      return filteredPlaylist.sort((a, b) => {
+        const aIsPinned = pinnedTracks.has(a.id);
+        const bIsPinned = pinnedTracks.has(b.id);
+        
+        if (aIsPinned && !bIsPinned) return -1;
+        if (!aIsPinned && bIsPinned) return 1;
+        return 0;
+      });
+    }
+    
+    return filteredPlaylist;
   };
 
   const isPlaying = playbackState.state === State.Playing;
@@ -272,6 +342,71 @@ export default function Sleep() {
         Sleep Music
       </Text>
 
+      {/* Tab Container */}
+      <View
+        style={[
+          styles.tabContainer,
+          { borderBottomColor: isDarkMode ? "#333" : "#e0e0e0" },
+        ]}
+      >
+        <TouchableOpacity
+          style={[
+            styles.tab,
+            activeTab === "all" && styles.activeTab,
+            activeTab === "all" && { borderBottomColor: colors.text },
+          ]}
+          onPress={() => setActiveTab("all")}
+          data-tooltip-id="global"
+          data-tooltip-content="View all tracks"
+        >
+          <Ionicons
+            name="musical-notes"
+            size={18}
+            color={activeTab === "all" ? colors.text : colors.text + "60"}
+            style={styles.tabIcon}
+          />
+          <Text
+            style={[
+              styles.tabText,
+              {
+                color: activeTab === "all" ? colors.text : colors.text + "60",
+              },
+            ]}
+          >
+            All Tracks
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.tab,
+            activeTab === "pinned" && styles.activeTab,
+            activeTab === "pinned" && { borderBottomColor: colors.text },
+          ]}
+          onPress={() => setActiveTab("pinned")}
+          data-tooltip-id="global"
+          data-tooltip-content="View pinned tracks"
+        >
+          <Ionicons
+            name="pin"
+            size={18}
+            color={activeTab === "pinned" ? colors.text : colors.text + "60"}
+            style={styles.tabIcon}
+          />
+          <Text
+            style={[
+              styles.tabText,
+              {
+                color:
+                  activeTab === "pinned" ? colors.text : colors.text + "60",
+              },
+            ]}
+          >
+            Pinned ({pinnedTracks.size})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Player Controls */}
       <View
         style={[
@@ -319,7 +454,7 @@ export default function Sleep() {
           >
             <Ionicons
               name="play-skip-back"
-              size={36}
+              size={24}
               color={colors.text}
             />
           </TouchableOpacity>
@@ -337,7 +472,7 @@ export default function Sleep() {
           >
             <Ionicons
               name={isPlaying ? "pause" : "play"}
-              size={40}
+              size={28}
               color={isDarkMode ? "#000" : "#fff"}
             />
           </TouchableOpacity>
@@ -350,7 +485,7 @@ export default function Sleep() {
           >
             <Ionicons
               name="play-skip-forward"
-              size={36}
+              size={24}
               color={colors.text}
             />
           </TouchableOpacity>
@@ -372,7 +507,7 @@ export default function Sleep() {
           >
             <Ionicons
               name={getRepeatIcon() as any}
-              size={24}
+              size={18}
               color={repeatMode === RepeatMode.Off ? colors.text + "60" : colors.text}
             />
             {repeatMode === RepeatMode.Track && (
@@ -399,62 +534,145 @@ export default function Sleep() {
       {/* Playlist */}
       <View style={styles.playlistContainer}>
         <Text style={[styles.playlistHeader, { color: colors.text }]}>
-          Playlist
+          {activeTab === "all" ? "Playlist" : "Pinned Tracks"}
         </Text>
-        <FlatList
-          data={playlist}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => (
+        
+        {/* Search Input */}
+        <View
+          style={[
+            styles.searchContainer,
+            {
+              backgroundColor: isDarkMode ? "#1a1a1a" : "#f5f5f5",
+              borderColor: isDarkMode ? "#333" : "#ddd",
+            },
+          ]}
+        >
+          <Ionicons
+            name="search"
+            size={18}
+            color={colors.text}
+            style={styles.searchIcon}
+          />
+          <TextInput
+            style={[styles.searchInput, { color: colors.text }]}
+            placeholder="Search songs..."
+            placeholderTextColor={colors.text + "60"}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
             <TouchableOpacity
-              style={[
-                styles.playlistItem,
-                {
-                  backgroundColor:
-                    currentTrack?.id === item.id
-                      ? isDarkMode
-                        ? "#2a2a2a"
-                        : "#e0e0e0"
-                      : "transparent",
-                  borderColor: isDarkMode ? "#333" : "#ddd",
-                },
-              ]}
-              onPress={() => playTrack(index)}
+              onPress={() => setSearchQuery("")}
+              style={styles.clearButton}
               data-tooltip-id="global"
-              data-tooltip-content={`Play ${item.title}`}
+              data-tooltip-content="Clear search"
             >
-              <View style={styles.playlistItemContent}>
-                <Ionicons
-                  name={
-                    currentTrack?.id === item.id && isPlaying
-                      ? "volume-high"
-                      : "musical-note"
-                  }
-                  size={24}
-                  color={colors.text}
-                  style={styles.playlistIcon}
-                />
-                <View style={styles.trackInfo}>
-                  <Text
-                    style={[
-                      styles.playlistTitle,
-                      { color: colors.text },
-                    ]}
-                  >
-                    {item.title}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.playlistArtist,
-                      { color: colors.text, opacity: 0.7 },
-                    ]}
-                  >
-                    {item.artist} • {formatTime(item.duration)}
-                  </Text>
-                </View>
-              </View>
+              <Ionicons
+                name="close-circle"
+                size={18}
+                color={colors.text + "60"}
+              />
             </TouchableOpacity>
           )}
-        />
+        </View>
+
+        {getFilteredAndSortedPlaylist().length === 0 && activeTab === "pinned" ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons
+              name="pin-outline"
+              size={64}
+              color={colors.text + "40"}
+            />
+            <Text style={[styles.emptyText, { color: colors.text }]}>
+              No pinned tracks yet
+            </Text>
+            <Text style={[styles.emptySubtext, { color: colors.text }]}>
+              Pin your favorite tracks to find them quickly
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={getFilteredAndSortedPlaylist()}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index }) => {
+              const isPinned = pinnedTracks.has(item.id);
+              const originalIndex = playlist.findIndex((t) => t.id === item.id);
+              
+              return (
+                <TouchableOpacity
+                  style={[
+                    styles.playlistItem,
+                    {
+                      backgroundColor:
+                        currentTrack?.id === item.id
+                          ? isDarkMode
+                            ? "#2a2a2a"
+                            : "#e0e0e0"
+                          : "transparent",
+                      borderColor: isDarkMode ? "#333" : "#ddd",
+                    },
+                  ]}
+                  onPress={() => playTrack(originalIndex)}
+                  data-tooltip-id="global"
+                  data-tooltip-content={`Play ${item.title}`}
+                >
+                  <View style={styles.playlistItemContent}>
+                    <Ionicons
+                      name={
+                        currentTrack?.id === item.id && isPlaying
+                          ? "volume-high"
+                          : "musical-note"
+                      }
+                      size={24}
+                      color={colors.text}
+                      style={styles.playlistIcon}
+                    />
+                    <View style={styles.trackInfo}>
+                      <View style={styles.titleRow}>
+                        <Text
+                          style={[
+                            styles.playlistTitle,
+                            { color: colors.text },
+                          ]}
+                        >
+                          {item.title}
+                        </Text>
+                        {isPinned && activeTab === "all" && (
+                          <Ionicons
+                            name="pin"
+                            size={16}
+                            color={colors.text}
+                            style={styles.pinnedIndicator}
+                          />
+                        )}
+                      </View>
+                      <Text
+                        style={[
+                          styles.playlistArtist,
+                          { color: colors.text, opacity: 0.7 },
+                        ]}
+                      >
+                        {item.artist} • {formatTime(item.duration)}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => togglePinTrack(item.id)}
+                      style={styles.pinButton}
+                      data-tooltip-id="global"
+                      data-tooltip-content={isPinned ? "Unpin" : "Pin to top"}
+                    >
+                      <Ionicons
+                        name={isPinned ? "pin" : "pin-outline"}
+                        size={24}
+                        color={isPinned ? colors.text : colors.text + "60"}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              );
+            }}
+          />
+        )}
       </View>
     </View>
   );
@@ -488,56 +706,81 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   header: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 24,
-    marginTop: 20,
+    marginBottom: 12,
+    marginTop: 12,
+  },
+  tabContainer: {
+    flexDirection: "row",
+    borderBottomWidth: 1,
+    marginBottom: 10,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  activeTab: {
+    borderBottomWidth: 2,
+  },
+  tabIcon: {
+    marginRight: 4,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   playerContainer: {
-    borderRadius: 16,
-    padding: 24,
-    marginBottom: 24,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
     borderWidth: 1,
   },
   trackTitle: {
-    fontSize: 24,
+    fontSize: 16,
     fontWeight: "bold",
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: 2,
   },
   trackArtist: {
-    fontSize: 16,
+    fontSize: 13,
     textAlign: "center",
-    marginBottom: 24,
+    marginBottom: 8,
     opacity: 0.7,
   },
   progressContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 8,
   },
   slider: {
     flex: 1,
-    marginHorizontal: 12,
+    marginHorizontal: 8,
   },
   timeText: {
-    fontSize: 12,
-    width: 40,
+    fontSize: 11,
+    width: 35,
     textAlign: "center",
   },
   controlsContainer: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 32,
+    gap: 16,
   },
   controlButton: {
-    padding: 12,
+    padding: 4,
   },
   playButton: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -545,9 +788,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   playlistHeader: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "bold",
-    marginBottom: 16,
+    marginBottom: 10,
   },
   playlistItem: {
     padding: 16,
@@ -574,23 +817,74 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   repeatContainer: {
-    marginTop: 20,
+    marginTop: 8,
     alignItems: "center",
   },
   repeatButton: {
-    padding: 12,
+    padding: 6,
     position: "relative",
   },
   repeatOneText: {
     position: "absolute",
-    fontSize: 10,
+    fontSize: 7,
     fontWeight: "bold",
-    bottom: 12,
-    right: 12,
+    bottom: 6,
+    right: 6,
   },
   repeatLabel: {
-    fontSize: 12,
-    marginTop: 4,
+    fontSize: 10,
+    marginTop: 2,
     opacity: 0.8,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 10,
+    borderWidth: 1,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+  clearButton: {
+    padding: 4,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  pinnedIndicator: {
+    marginLeft: 8,
+  },
+  pinButton: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 40,
+    paddingTop: 80,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: "600",
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  emptySubtext: {
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 20,
+    opacity: 0.7,
   },
 });

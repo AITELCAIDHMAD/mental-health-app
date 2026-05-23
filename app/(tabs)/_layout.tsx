@@ -49,7 +49,7 @@ export default function TabLayout() {
         options={{
           title: 'Motivation',
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="person.2.fill" color={color} />
+            <IconSymbol size={28} name="face.smiling.fill" color={color} />
 
           ),
         }}

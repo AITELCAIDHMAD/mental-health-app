@@ -6,6 +6,7 @@ const JOURNAL_KEY = "@mental_health_app:journals";
 const GOALS_KEY = "@mental_health_app:goals";
 const NOTES_KEY = "@mental_health_app:notes";
 const COMMUNITY_KEY = "@mental_health_app:community_posts";
+const PINNED_VIDEOS_KEY = "@mental_health_app:pinned_videos";
 
 export const storageService = {
   async saveMoodEntry(entry: MoodEntry): Promise<void> {
@@ -197,6 +198,29 @@ export const storageService = {
     } catch (error) {
       console.error("Error getting community posts:", error);
       return [];
+    }
+  },
+
+  async getPinnedVideos(): Promise<string[]> {
+    try {
+      const data = await AsyncStorage.getItem(PINNED_VIDEOS_KEY);
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      console.error("Error getting pinned videos:", error);
+      return [];
+    }
+  },
+
+  async togglePinnedVideo(videoId: string): Promise<void> {
+    try {
+      const existing = await this.getPinnedVideos();
+      const updated = existing.includes(videoId)
+        ? existing.filter((id) => id !== videoId)
+        : [...existing, videoId];
+      await AsyncStorage.setItem(PINNED_VIDEOS_KEY, JSON.stringify(updated));
+    } catch (error) {
+      console.error("Error toggling pinned video:", error);
+      throw error;
     }
   },
 };
