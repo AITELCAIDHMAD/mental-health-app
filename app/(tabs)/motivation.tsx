@@ -5,6 +5,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
+import { fetchJson } from "../fetch";
 
 interface MotivationalVideo {
   id: string;
@@ -25,12 +26,17 @@ export default function Motivation() {
   const [motivationalVideos, setMotivationalVideos] = useState<MotivationalVideo[]>([]);
   const [pinnedVideoIds, setPinnedVideoIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('all');
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
 
   useEffect(() => {
     const fetchMotivationalVideos = async () => {
-      const response = await fetch('https://calme.lafloryal.com/motivation.json');
-      const data = await response.json();
-      setMotivationalVideos(data);
+      const response = await fetchJson<MotivationalVideo[]>({ url: "https://calme.lafloryal.com/motivation.json" });
+      if (response.success) {
+        setMotivationalVideos(response.data);
+      } else {
+        console.error("Error fetching motivational videos:", response.error);
+      }
     };
     fetchMotivationalVideos();
   }, []);
@@ -64,6 +70,11 @@ export default function Motivation() {
             videoId={item.videoId}
             play={playingId === item.id}
             onChangeState={(state: any) => {
+              //check if user has active plan
+              if (!hasActivePlan) {
+                setShowPaywallModal(new Date().getTime());
+                return;
+              }
               if (state === "ended" || state === "paused") {
                 setPlayingId(null);
               } else if (state === "playing") {

@@ -12,6 +12,17 @@ const ONBOARDING_STEPS = [
         title: "Welcome to Calme: Anxiety & Stress Relief",
         description: "All data is saved locally. Nothing is shared or synced.",
     },
+
+    {
+        icon: "🎵",
+        title: "Sleep & Relax Music",
+        description: "Listen to calming music to help you relax and fall asleep.",
+    },
+    {
+        icon: "🎥",
+        title: "Motivational Videos",
+        description: "Watch motivating videos to inspire and energize your day.",
+    },
     {
         icon: "🫁",
         title: "Breathing Techniques",

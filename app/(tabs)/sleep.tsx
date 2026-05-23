@@ -1,8 +1,8 @@
 import { Colors } from "@/constants/theme";
 import { useGlobalStore } from "@/hooks/zustend";
 import { Ionicons } from "@expo/vector-icons";
-import Slider from "@react-native-community/slider";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Slider from "@react-native-community/slider";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +22,7 @@ import TrackPlayer, {
   usePlaybackState,
   useProgress,
 } from "react-native-track-player";
+import { fetchJson } from "../fetch";
 
 interface MusicTrack extends Track {
   id: string;
@@ -49,6 +50,9 @@ export default function Sleep() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<TabType>("all");
 
+  const setShowPaywallModal = useGlobalStore((state) => state.setShowPaywallModal);
+  const hasActivePlan = useGlobalStore((state) => state.hasActivePlan);
+
   useEffect(() => {
     fetchPlaylist();
     loadPinnedTracks();
@@ -67,21 +71,12 @@ export default function Sleep() {
     try {
       setIsLoadingPlaylist(true);
       setPlaylistError(null);
-      const response = await fetch("https://calme.lafloryal.com/sleep.json");
-      
-      if (!response.ok) {
-        throw new Error("Failed to fetch playlist");
+      const response = await fetchJson<MusicTrack[]>({ url: "https://calme.lafloryal.com/sleep.json" });
+      if (response.success) {
+        setPlaylist(response.data);
+      } else {
+        setPlaylistError("Failed to load playlist. Please try again.");
       }
-      
-      const data = await response.json();
-      
-      // Add id to each track if not present
-      const playlistWithIds = data.map((track: any, index: number) => ({
-        ...track,
-        id: track.id || String(index + 1),
-      }));
-      
-      setPlaylist(playlistWithIds);
     } catch (error) {
       console.error("Error fetching playlist:", error);
       setPlaylistError("Failed to load playlist. Please try again.");
@@ -153,6 +148,13 @@ export default function Sleep() {
   };
 
   const togglePlayback = async () => {
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
     const state = await TrackPlayer.getPlaybackState();
     if (state.state === State.Playing) {
       await TrackPlayer.pause();
@@ -162,18 +164,77 @@ export default function Sleep() {
   };
 
   const skipToNext = async () => {
-    await TrackPlayer.skipToNext();
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
+    try {
+      const queue = await TrackPlayer.getQueue();
+      const currentIndex = await TrackPlayer.getActiveTrackIndex();
+
+      if (queue.length === 0 || currentIndex === null || currentIndex === undefined) {
+        return;
+      }
+
+      // Only skip if not at the end of queue (unless repeat is on)
+      if (currentIndex < queue.length - 1 || repeatMode !== RepeatMode.Off) {
+        await TrackPlayer.skipToNext();
+      }
+    } catch (error) {
+      console.error("Error skipping to next:", error);
+    }
   };
 
   const skipToPrevious = async () => {
-    await TrackPlayer.skipToPrevious();
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
+    try {
+      const queue = await TrackPlayer.getQueue();
+      const currentIndex = await TrackPlayer.getActiveTrackIndex();
+
+      if (queue.length === 0 || currentIndex === null || currentIndex === undefined) {
+        return;
+      }
+
+      // Only skip if not at the start of queue
+      if (currentIndex > 0 || repeatMode !== RepeatMode.Off) {
+        await TrackPlayer.skipToPrevious();
+      }
+    } catch (error) {
+      console.error("Error skipping to previous:", error);
+    }
   };
 
   const seekTo = async (position: number) => {
+
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
     await TrackPlayer.seekTo(position);
   };
 
   const toggleRepeatMode = async () => {
+
+
+    // check if user has active plan
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
+
     let newMode: RepeatMode;
     if (repeatMode === RepeatMode.Off) {
       newMode = RepeatMode.Queue;
@@ -198,8 +259,29 @@ export default function Sleep() {
   };
 
   const playTrack = async (index: number) => {
-    await TrackPlayer.skip(index);
-    await TrackPlayer.play();
+    if (!hasActivePlan) {
+      setShowPaywallModal(new Date().getTime());
+      return;
+    }
+
+    try {
+      // Validate index before skipping
+      if (index < 0 || index >= playlist.length) {
+        console.error("Invalid track index:", index);
+        return;
+      }
+
+      const queue = await TrackPlayer.getQueue();
+      if (queue.length === 0) {
+        console.error("Queue is empty");
+        return;
+      }
+
+      await TrackPlayer.skip(index);
+      await TrackPlayer.play();
+    } catch (error) {
+      console.error("Error playing track:", error);
+    }
   };
 
   const formatTime = (seconds: number): string => {
@@ -211,15 +293,15 @@ export default function Sleep() {
   const getFilteredAndSortedPlaylist = (): MusicTrack[] => {
     // Filter by active tab
     let filteredPlaylist = playlist;
-    
+
     if (activeTab === "pinned") {
       filteredPlaylist = playlist.filter((track) => pinnedTracks.has(track.id));
     }
-    
+
     // Filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      filteredPlaylist = filteredPlaylist.filter((track) => 
+      filteredPlaylist = filteredPlaylist.filter((track) =>
         track.title.toLowerCase().includes(query) ||
         track.artist.toLowerCase().includes(query)
       );
@@ -230,13 +312,13 @@ export default function Sleep() {
       return filteredPlaylist.sort((a, b) => {
         const aIsPinned = pinnedTracks.has(a.id);
         const bIsPinned = pinnedTracks.has(b.id);
-        
+
         if (aIsPinned && !bIsPinned) return -1;
         if (!aIsPinned && bIsPinned) return 1;
         return 0;
       });
     }
-    
+
     return filteredPlaylist;
   };
 
@@ -536,7 +618,7 @@ export default function Sleep() {
         <Text style={[styles.playlistHeader, { color: colors.text }]}>
           {activeTab === "all" ? "Playlist" : "Pinned Tracks"}
         </Text>
-        
+
         {/* Search Input */}
         <View
           style={[
@@ -597,7 +679,7 @@ export default function Sleep() {
             renderItem={({ item, index }) => {
               const isPinned = pinnedTracks.has(item.id);
               const originalIndex = playlist.findIndex((t) => t.id === item.id);
-              
+
               return (
                 <TouchableOpacity
                   style={[
@@ -612,7 +694,12 @@ export default function Sleep() {
                       borderColor: isDarkMode ? "#333" : "#ddd",
                     },
                   ]}
-                  onPress={() => playTrack(originalIndex)}
+                  onPress={() => {
+                    if (originalIndex !== -1) {
+                      playTrack(originalIndex);
+                    }
+                  }}
+                  disabled={originalIndex === -1}
                   data-tooltip-id="global"
                   data-tooltip-content={`Play ${item.title}`}
                 >
