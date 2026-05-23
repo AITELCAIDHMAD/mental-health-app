@@ -1,0 +1,20 @@
+[
+    {
+        "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+        "title": "Peaceful Sleep",
+        "artist": "Sleep Sounds",
+        "duration": 360
+    },
+    {
+        "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+        "title": "Ocean Waves",
+        "artist": "Nature Sounds",
+        "duration": 420
+    },
+    {
+        "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+        "title": "Rain on Window",
+        "artist": "Ambient Sounds",
+        "duration": 300
+    }
+]

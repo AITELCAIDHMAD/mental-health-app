@@ -1,0 +1,22 @@
+[
+    {
+        "url": "https://www.youtube.com/watch?v=ZToicYcHIOU",
+        "title": "Overcome Anxiety - Guided Meditation",
+        "category": "Meditation",
+        "duration": 360
+    },
+    {
+        "url": "https://www.youtube.com/watch?v=g-jwWYX7Jlo",
+        "title": "Daily Motivation for Success",
+        "category": "Motivation",
+        "artist": "Nature Sounds",
+        "duration": 420
+    },
+    {
+        "url": "https://www.youtube.com/watch?v=1ZYbU82GVz4",
+        "title": "Stress Relief & Relaxation",
+        "category": "Relaxation",
+        "artist": "Ambient Sounds",
+        "duration": 300
+    }
+]

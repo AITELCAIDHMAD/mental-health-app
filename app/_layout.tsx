@@ -17,6 +17,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingModal } from './modals/onboardingModal';
 import Paywall from './modals/pricingModal';
 import { initPurchases } from './modals/purchases';
+import TrackPlayer from 'react-native-track-player';
+import { PlaybackService } from '@/services/playbackService';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -62,6 +64,11 @@ export default function RootLayout() {
     }
     init()
   }, [])
+
+  // Register TrackPlayer service
+  useEffect(() => {
+    TrackPlayer.registerPlaybackService(() => PlaybackService);
+  }, []);
 
 
   useEffect(() => {
