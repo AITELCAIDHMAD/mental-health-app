@@ -1,24 +1,25 @@
 import { Colors } from "@/constants/theme";
 import { useGlobalStore } from "@/hooks/zustend";
-import { useState, useEffect } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import Slider from "@react-native-community/slider";
+import { useEffect, useState } from "react";
 import {
-  Text,
-  View,
-  TouchableOpacity,
+  ActivityIndicator,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import TrackPlayer, {
   Capability,
+  Event,
+  RepeatMode,
   State,
+  Track,
   usePlaybackState,
   useProgress,
-  Event,
-  Track,
 } from "react-native-track-player";
-import { Ionicons } from "@expo/vector-icons";
-import Slider from "@react-native-community/slider";
 
 interface MusicTrack extends Track {
   id: string;
@@ -36,52 +37,50 @@ export default function Sleep() {
 
   const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
   const [isPlayerReady, setIsPlayerReady] = useState(false);
-
-  // Sample playlist - replace with your actual music URLs
-  const playlist: MusicTrack[] = [
-    {
-      id: "1",
-      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-      title: "Peaceful Sleep",
-      artist: "Sleep Sounds",
-      duration: 360,
-    },
-    {
-      id: "2",
-      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-      title: "Ocean Waves",
-      artist: "Nature Sounds",
-      duration: 420,
-    },
-    {
-      id: "3",
-      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
-      title: "Rain on Window",
-      artist: "Ambient Sounds",
-      duration: 300,
-    },
-    {
-      id: "4",
-      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
-      title: "Forest Night",
-      artist: "Nature Sounds",
-      duration: 480,
-    },
-    {
-      id: "5",
-      url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
-      title: "White Noise",
-      artist: "Sleep Sounds",
-      duration: 600,
-    },
-  ];
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>(RepeatMode.Off);
+  const [playlist, setPlaylist] = useState<MusicTrack[]>([]);
+  const [isLoadingPlaylist, setIsLoadingPlaylist] = useState(true);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);
 
   useEffect(() => {
-    setupPlayer();
+    fetchPlaylist();
     return () => {
       TrackPlayer.reset();
     };
   }, []);
+
+  useEffect(() => {
+    if (playlist.length > 0 && !isPlayerReady) {
+      setupPlayer();
+    }
+  }, [playlist]);
+
+  const fetchPlaylist = async () => {
+    try {
+      setIsLoadingPlaylist(true);
+      setPlaylistError(null);
+      const response = await fetch("https://calme.lafloryal.com/sleep.json");
+      
+      if (!response.ok) {
+        throw new Error("Failed to fetch playlist");
+      }
+      
+      const data = await response.json();
+      
+      // Add id to each track if not present
+      const playlistWithIds = data.map((track: any, index: number) => ({
+        ...track,
+        id: track.id || String(index + 1),
+      }));
+      
+      setPlaylist(playlistWithIds);
+    } catch (error) {
+      console.error("Error fetching playlist:", error);
+      setPlaylistError("Failed to load playlist. Please try again.");
+    } finally {
+      setIsLoadingPlaylist(false);
+    }
+  };
 
   const setupPlayer = async () => {
     try {
@@ -103,6 +102,7 @@ export default function Sleep() {
       });
 
       await TrackPlayer.add(playlist);
+      await TrackPlayer.setRepeatMode(RepeatMode.Off);
       setIsPlayerReady(true);
 
       TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, async () => {
@@ -135,6 +135,30 @@ export default function Sleep() {
     await TrackPlayer.seekTo(position);
   };
 
+  const toggleRepeatMode = async () => {
+    let newMode: RepeatMode;
+    if (repeatMode === RepeatMode.Off) {
+      newMode = RepeatMode.Queue;
+    } else if (repeatMode === RepeatMode.Queue) {
+      newMode = RepeatMode.Track;
+    } else {
+      newMode = RepeatMode.Off;
+    }
+    await TrackPlayer.setRepeatMode(newMode);
+    setRepeatMode(newMode);
+  };
+
+  const getRepeatIcon = (): string => {
+    switch (repeatMode) {
+      case RepeatMode.Track:
+        return "repeat";
+      case RepeatMode.Queue:
+        return "repeat";
+      default:
+        return "repeat";
+    }
+  };
+
   const playTrack = async (index: number) => {
     await TrackPlayer.skip(index);
     await TrackPlayer.play();
@@ -148,18 +172,91 @@ export default function Sleep() {
 
   const isPlaying = playbackState.state === State.Playing;
 
-  if (!isPlayerReady) {
+  if (isLoadingPlaylist || !isPlayerReady) {
     return (
       <View
         style={[
           styles.container,
+          styles.centerContainer,
           { backgroundColor: colors.background },
         ]}
       >
         <ActivityIndicator size="large" color={colors.text} />
         <Text style={[styles.loadingText, { color: colors.text }]}>
-          Loading Player...
+          {isLoadingPlaylist ? "Loading Playlist..." : "Setting up Player..."}
         </Text>
+      </View>
+    );
+  }
+
+  if (playlistError) {
+    return (
+      <View
+        style={[
+          styles.container,
+          styles.centerContainer,
+          { backgroundColor: colors.background },
+        ]}
+      >
+        <Text style={[styles.errorText, { color: colors.text }]}>
+          {playlistError}
+        </Text>
+        <TouchableOpacity
+          onPress={fetchPlaylist}
+          style={[
+            styles.retryButton,
+            {
+              backgroundColor: isDarkMode ? "#fff" : "#000",
+            },
+          ]}
+          data-tooltip-id="global"
+          data-tooltip-content="Retry loading playlist"
+        >
+          <Text
+            style={[
+              styles.retryButtonText,
+              { color: isDarkMode ? "#000" : "#fff" },
+            ]}
+          >
+            Retry
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (playlist.length === 0) {
+    return (
+      <View
+        style={[
+          styles.container,
+          styles.centerContainer,
+          { backgroundColor: colors.background },
+        ]}
+      >
+        <Text style={[styles.errorText, { color: colors.text }]}>
+          No tracks available
+        </Text>
+        <TouchableOpacity
+          onPress={fetchPlaylist}
+          style={[
+            styles.retryButton,
+            {
+              backgroundColor: isDarkMode ? "#fff" : "#000",
+            },
+          ]}
+          data-tooltip-id="global"
+          data-tooltip-content="Retry loading playlist"
+        >
+          <Text
+            style={[
+              styles.retryButtonText,
+              { color: isDarkMode ? "#000" : "#fff" },
+            ]}
+          >
+            Retry
+          </Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -258,6 +355,45 @@ export default function Sleep() {
             />
           </TouchableOpacity>
         </View>
+
+        {/* Repeat Mode Button */}
+        <View style={styles.repeatContainer}>
+          <TouchableOpacity
+            onPress={toggleRepeatMode}
+            style={styles.repeatButton}
+            data-tooltip-id="global"
+            data-tooltip-content={
+              repeatMode === RepeatMode.Off
+                ? "Repeat Off"
+                : repeatMode === RepeatMode.Queue
+                  ? "Repeat All"
+                  : "Repeat One"
+            }
+          >
+            <Ionicons
+              name={getRepeatIcon() as any}
+              size={24}
+              color={repeatMode === RepeatMode.Off ? colors.text + "60" : colors.text}
+            />
+            {repeatMode === RepeatMode.Track && (
+              <Text
+                style={[
+                  styles.repeatOneText,
+                  { color: colors.text },
+                ]}
+              >
+                1
+              </Text>
+            )}
+          </TouchableOpacity>
+          <Text style={[styles.repeatLabel, { color: colors.text }]}>
+            {repeatMode === RepeatMode.Off
+              ? "No Repeat"
+              : repeatMode === RepeatMode.Queue
+                ? "Repeat All"
+                : "Repeat One"}
+          </Text>
+        </View>
       </View>
 
       {/* Playlist */}
@@ -329,9 +465,27 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
   },
+  centerContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
   loadingText: {
     marginTop: 16,
     fontSize: 16,
+  },
+  errorText: {
+    fontSize: 16,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  retryButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontWeight: "600",
   },
   header: {
     fontSize: 32,
@@ -418,5 +572,25 @@ const styles = StyleSheet.create({
   },
   playlistArtist: {
     fontSize: 14,
+  },
+  repeatContainer: {
+    marginTop: 20,
+    alignItems: "center",
+  },
+  repeatButton: {
+    padding: 12,
+    position: "relative",
+  },
+  repeatOneText: {
+    position: "absolute",
+    fontSize: 10,
+    fontWeight: "bold",
+    bottom: 12,
+    right: 12,
+  },
+  repeatLabel: {
+    fontSize: 12,
+    marginTop: 4,
+    opacity: 0.8,
   },
 });

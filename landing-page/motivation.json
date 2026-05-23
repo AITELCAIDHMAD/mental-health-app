@@ -1,22 +1,44 @@
 [
     {
-        "url": "https://www.youtube.com/watch?v=ZToicYcHIOU",
+        "id": "1",
         "title": "Overcome Anxiety - Guided Meditation",
-        "category": "Meditation",
-        "duration": 360
+        "videoId": "ZToicYcHIOU",
+        "duration": "10:00",
+        "category": "Meditation"
     },
     {
-        "url": "https://www.youtube.com/watch?v=g-jwWYX7Jlo",
+        "id": "2",
         "title": "Daily Motivation for Success",
-        "category": "Motivation",
-        "artist": "Nature Sounds",
-        "duration": 420
+        "videoId": "g-jwWYX7Jlo",
+        "duration": "5:24",
+        "category": "Motivation"
     },
     {
-        "url": "https://www.youtube.com/watch?v=1ZYbU82GVz4",
+        "id": "3",
         "title": "Stress Relief & Relaxation",
-        "category": "Relaxation",
-        "artist": "Ambient Sounds",
-        "duration": 300
+        "videoId": "1ZYbU82GVz4",
+        "duration": "15:00",
+        "category": "Relaxation"
+    },
+    {
+        "id": "4",
+        "title": "Building Self Confidence",
+        "videoId": "w-HYZv6HzAs",
+        "duration": "12:30",
+        "category": "Self-Help"
+    },
+    {
+        "id": "5",
+        "title": "Mindfulness Practice",
+        "videoId": "nOJTbWC-ULc",
+        "duration": "8:45",
+        "category": "Mindfulness"
+    },
+    {
+        "id": "6",
+        "title": "Positive Affirmations for Mental Health",
+        "videoId": "4eo5XZPMvrE",
+        "duration": "20:00",
+        "category": "Affirmations"
     }
 ]

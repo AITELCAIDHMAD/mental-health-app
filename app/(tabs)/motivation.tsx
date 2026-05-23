@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useGlobalStore } from "@/hooks/zustend";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
 
@@ -12,55 +12,22 @@ interface MotivationalVideo {
   category: string;
 }
 
-const motivationalVideos: MotivationalVideo[] = [
-  {
-    id: "1",
-    title: "Overcome Anxiety - Guided Meditation",
-    videoId: "ZToicYcHIOU",
-    duration: "10:00",
-    category: "Meditation"
-  },
-  {
-    id: "2",
-    title: "Daily Motivation for Success",
-    videoId: "g-jwWYX7Jlo",
-    duration: "5:24",
-    category: "Motivation"
-  },
-  {
-    id: "3",
-    title: "Stress Relief & Relaxation",
-    videoId: "1ZYbU82GVz4",
-    duration: "15:00",
-    category: "Relaxation"
-  },
-  {
-    id: "4",
-    title: "Building Self Confidence",
-    videoId: "w-HYZv6HzAs",
-    duration: "12:30",
-    category: "Self-Help"
-  },
-  {
-    id: "5",
-    title: "Mindfulness Practice",
-    videoId: "nOJTbWC-ULc",
-    duration: "8:45",
-    category: "Mindfulness"
-  },
-  {
-    id: "6",
-    title: "Positive Affirmations for Mental Health",
-    videoId: "4eo5XZPMvrE",
-    duration: "20:00",
-    category: "Affirmations"
-  }
-];
+
 
 export default function Motivation() {
   const isDarkMode = useGlobalStore((state) => state.darkMode);
   const colors = Colors[isDarkMode ? 'dark' : 'light'];
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [motivationalVideos, setMotivationalVideos] = useState<MotivationalVideo[]>([]);
+
+  useEffect(() => {
+    const fetchMotivationalVideos = async () => {
+      const response = await fetch('https://calme.lafloryal.com/motivation.json');
+      const data = await response.json();
+      setMotivationalVideos(data);
+    };
+    fetchMotivationalVideos();
+  }, []);
 
   const renderVideoItem = ({ item }: { item: MotivationalVideo }) => (
     <View style={[styles.videoContainer, { backgroundColor: isDarkMode ? '#1a1a1a' : '#ffffff' }]}>
